@@ -1,0 +1,85 @@
+import { useState, useRef } from 'react';
+import { ActivityIndicator, Platform, RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { ClutchHeader } from '@/components/clutch/header';
+import { linkingStyles as styles } from '@/components/clutch/linking-styles';
+import { ClutchTheme } from '@/constants/theme';
+
+export function TeamButton({ children, onPress, disabled }: {
+  children: string; onPress: () => void; disabled?: boolean;
+}) {
+  return (
+    <TouchableOpacity accessibilityRole="button" style={[styles.button, disabled && styles.disabled]}
+      onPress={onPress} disabled={disabled}>
+      <Text style={styles.buttonText}>{children}</Text>
+    </TouchableOpacity>
+  );
+}
+
+export function RoleChoices({ options, selected, onChange }: {
+  options: readonly string[]; selected: string[]; onChange: (role: string) => void;
+}) {
+  return (
+    <View style={styles.choiceRow}>
+      {options.map((role) => (
+        <TouchableOpacity key={role} accessibilityRole="button" accessibilityState={{ selected: selected.includes(role) }}
+          style={[styles.choice, selected.includes(role) && styles.choiceActive]} onPress={() => onChange(role)}>
+          <Text style={styles.secondary}>{role}</Text>
+        </TouchableOpacity>
+      ))}
+    </View>
+  );
+}
+
+export function TeamPage({ title, back, search, setSearch, loading = false, error, refresh, children }: {
+  title: string; back?: boolean; search?: string; setSearch?: (value: string) => void;
+  loading?: boolean; error?: string; refresh?: () => Promise<void>; children: React.ReactNode;
+}) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={{ flex: 1, backgroundColor: ClutchTheme.colors.background }}>
+      <ClutchHeader title={title} showBack={back} showSearch={!!setSearch}
+        searchPlaceholder="Search teams or roles" searchValue={search} onSearchChange={setSearch} />
+      <ScrollView keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
+        contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: Math.max(40, insets.bottom + 16) }}
+        refreshControl={refresh ? <RefreshControl refreshing={loading} onRefresh={() => void refresh()} /> : undefined}>
+        {!refresh && loading && <ActivityIndicator color={ClutchTheme.colors.primaryDark} />}
+        {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
+        {children}
+      </ScrollView>
+    </View>
+  );
+}
+
+export function useTeamMutation(refresh?: () => Promise<void>) {
+  const lock = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  async function run(action: () => Promise<unknown>, success: string) {
+    if (lock.current) return false;
+    lock.current = true;
+    setBusy(true);
+    setMessage('');
+    setError('');
+    try {
+      await action();
+      setMessage(success);
+      await refresh?.();
+      return true;
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not complete the action. Try again.');
+      return false;
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
+  return { run, busy, error, message };
+}
+
+export function TeamStatus({ status }: { status: string }) {
+  return <Text style={styles.label}>{status.charAt(0).toUpperCase() + status.slice(1)}</Text>;
+}

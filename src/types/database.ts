@@ -8,7 +8,7 @@
 export type SupportedGame = 'mlbb' | 'lol' | 'valorant';
 
 export type TeamRole = 'owner' | 'captain' | 'member' | 'substitute';
-export type ApplicationStatus = 'pending' | 'accepted' | 'rejected';
+export type ApplicationStatus = 'pending' | 'accepted' | 'rejected' | 'cancelled';
 export type BookingStatus = 'pending' | 'confirmed' | 'completed' | 'cancelled';
 export type TournamentStatus = 'upcoming' | 'registration_open' | 'in_progress' | 'completed' | 'cancelled';
 export type RegistrationStatus = 'registered' | 'checked_in' | 'eliminated' | 'withdrawn';
@@ -42,6 +42,14 @@ export interface GameAccountRow {
   game: SupportedGame;
   game_tag: string;
   game_email: string | null;
+  player_id: string | null;
+  tagline: string | null;
+  preferred_agent: string | null;
+  data_source: string | null;
+  connected_at: string | null;
+  server_id: string | null;
+  preferred_role: string | null;
+  email_verified_at: string | null;
   region: string | null;
   rank: string | null;
   is_verified: boolean;
@@ -75,6 +83,9 @@ export interface TeamRow {
   description: string | null;
   region: string | null;
   is_recruiting: boolean;
+  required_roles: string[];
+  minimum_rank: string | null;
+  max_members: number;
   owner_id: string;
   created_at: string;
   updated_at: string;
@@ -85,6 +96,7 @@ export interface TeamMemberRow {
   team_id: string;
   user_id: string;
   role: TeamRole;
+  player_role: string | null;
   joined_at: string;
 }
 
@@ -94,6 +106,7 @@ export interface TeamApplicationRow {
   applicant_id: string;
   message: string | null;
   status: ApplicationStatus;
+  preferred_role: string | null;
   reviewed_by: string | null;
   created_at: string;
   updated_at: string;
@@ -185,6 +198,14 @@ export interface GameAccountInsert {
   game: SupportedGame;
   game_tag: string;
   game_email?: string | null;
+  player_id?: string | null;
+  tagline?: string | null;
+  preferred_agent?: string | null;
+  data_source?: string | null;
+  connected_at?: string | null;
+  server_id?: string | null;
+  preferred_role?: string | null;
+  email_verified_at?: string | null;
   region?: string | null;
   rank?: string | null;
   is_verified?: boolean;
@@ -218,6 +239,9 @@ export interface TeamInsert {
   description?: string | null;
   region?: string | null;
   is_recruiting?: boolean;
+  required_roles?: string[];
+  minimum_rank?: string | null;
+  max_members?: number;
   owner_id: string;
   created_at?: string;
   updated_at?: string;
@@ -228,6 +252,7 @@ export interface TeamMemberInsert {
   team_id: string;
   user_id: string;
   role?: TeamRole;
+  player_role?: string | null;
   joined_at?: string;
 }
 
@@ -237,6 +262,7 @@ export interface TeamApplicationInsert {
   applicant_id: string;
   message?: string | null;
   status?: ApplicationStatus;
+  preferred_role?: string | null;
   reviewed_by?: string | null;
   created_at?: string;
   updated_at?: string;

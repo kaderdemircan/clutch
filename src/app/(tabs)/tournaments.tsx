@@ -10,6 +10,8 @@ import {
 } from 'react-native';
 
 import { ClutchHeader } from '@/components/clutch/header';
+import { GAME_DETAILS } from '@/constants/game-details';
+import { useGameSelection } from '@/context/game-selection';
 import { ClutchTheme } from '@/constants/theme';
 
 interface TournamentItem {
@@ -24,7 +26,7 @@ interface TournamentItem {
   startDate: string;
 }
 
-const TOURNAMENTS_DATA: TournamentItem[] = [
+const MLBB_TOURNAMENTS: TournamentItem[] = [
   {
     id: '1',
     title: 'MLBB Championship S5',
@@ -60,18 +62,35 @@ const TOURNAMENTS_DATA: TournamentItem[] = [
   },
 ];
 
-const FILTER_CATEGORIES = [
-  { id: 'game', label: 'Game: MLBB' },
-  { id: 'rank', label: 'Rank: Mythic+' },
-  { id: 'fee', label: 'Entry: Free' },
-  { id: 'region', label: 'Region: Global' },
-];
+const GAME_TOURNAMENTS = {
+  mlbb: MLBB_TOURNAMENTS,
+  lol: [
+    { id: 'lol-cup', title: 'Summoner’s Rift Campus Cup', game: 'League of Legends', owner: 'CLUTCH Demo',
+      fee: 'Free', prize: 'Demo Trophy', rating: 5, slots: '5v5 · 8 Teams', startDate: 'Saturday · 19:00' },
+    { id: 'lol-clash', title: 'Rift 5v5 Invitational', game: 'League of Legends', owner: 'CLUTCH Demo',
+      fee: 'Free', prize: 'Demo Medal', rating: 4, slots: '5v5 · 16 Teams', startDate: 'Sunday · 18:00' },
+  ],
+  valorant: [
+    { id: 'val-cup', title: 'Spike Rush Campus Cup', game: 'Valorant', owner: 'CLUTCH Demo',
+      fee: 'Free', prize: 'Demo Trophy', rating: 5, slots: '5v5 · 8 Teams', startDate: 'Saturday · 20:00' },
+    { id: 'val-premier', title: 'Tactical 5v5 Invitational', game: 'Valorant', owner: 'CLUTCH Demo',
+      fee: 'Free', prize: 'Demo Medal', rating: 4, slots: '5v5 · 16 Teams', startDate: 'Sunday · 20:30' },
+  ],
+} satisfies Record<keyof typeof GAME_DETAILS, TournamentItem[]>;
 
 export default function TournamentsScreen() {
+  const { activeGame } = useGameSelection();
+  const game = GAME_DETAILS[activeGame];
+  const filters = [
+    { id: 'game', label: `Game: ${game.short}` },
+    { id: 'rank', label: `Rank: ${game.rank}+` },
+    { id: 'fee', label: 'Entry: Free' },
+    { id: 'region', label: `Region: ${game.region}` },
+  ];
   const [search, setSearch] = useState('');
   const [activeFilter, setActiveFilter] = useState('game');
 
-  const filteredTournaments = TOURNAMENTS_DATA.filter((t) =>
+  const filteredTournaments = GAME_TOURNAMENTS[activeGame].filter((t) =>
     t.title.toLowerCase().includes(search.toLowerCase())
   );
 
@@ -85,8 +104,8 @@ export default function TournamentsScreen() {
           text: 'Register',
           onPress: () =>
             Alert.alert(
-              'Registration Successful!',
-              `Your squad has been enrolled in ${t.title}. Check the Notifications tab for check-in alerts.`
+              'Demo Registration',
+              `Demo registration for ${t.title} confirmed.`
             ),
         },
       ]
@@ -110,7 +129,7 @@ export default function TournamentsScreen() {
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.filterScroll}>
-          {FILTER_CATEGORIES.map((filter) => {
+          {filters.map((filter) => {
             const isSelected = activeFilter === filter.id;
             return (
               <TouchableOpacity
@@ -139,7 +158,7 @@ export default function TournamentsScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}>
         <Text style={styles.recommendedTitle}>
-          Recommended Tournaments ({filteredTournaments.length})
+          {game.short} Demo Tournaments ({filteredTournaments.length})
         </Text>
 
         {filteredTournaments.map((item) => (

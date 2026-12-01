@@ -11,32 +11,24 @@ import {
 import { ClutchHeader } from '@/components/clutch/header';
 import { ClutchTheme } from '@/constants/theme';
 import { GAME_PRESETS, useAuth } from '@/context/auth-context';
+import { useGameSelection } from '@/context/game-selection';
+import { GAME_DETAILS } from '@/constants/game-details';
 
 export default function ProfileScreen() {
-  const { user, gameAccount } = useAuth();
+  const { user } = useAuth();
+  const { profiles, activeGame } = useGameSelection();
   const displayName = user?.name ? user.name.charAt(0).toUpperCase() + user.name.slice(1) : 'Kader';
-
-  const activeGame = gameAccount || {
-    game: 'mlbb' as const,
-    gameTitle: GAME_PRESETS.mlbb.title,
-    gameEmail: user?.email || 'player@clutch.gg',
-    gameTag: `${user?.name || 'Kader'}#MLBB`,
-    region: GAME_PRESETS.mlbb.defaultRegion,
-    rank: GAME_PRESETS.mlbb.defaultRank,
-    isVerified: true,
-    lastSyncedAt: 'Just now',
-    favoriteCharacters: GAME_PRESETS.mlbb.favoriteCharacters,
-    matches: GAME_PRESETS.mlbb.matches,
-    stats: GAME_PRESETS.mlbb.stats,
-  };
+  const demo = GAME_PRESETS[activeGame];
+  const profile = profiles.find((item) => item.game === activeGame);
+  const details = GAME_DETAILS[activeGame];
 
   const menuItems = [
     {
       id: 'game-account',
-      title: 'Connected Game Account',
-      subtitle: `${activeGame.gameTitle} (${activeGame.gameTag})`,
+      title: 'Connected Game Accounts',
+      subtitle: profiles.length ? profiles.map(({ game }) => GAME_PRESETS[game].title).join(' · ') : 'Add a game profile',
       icon: 'game-controller-outline',
-      onPress: () => router.push('/connect-game'),
+      onPress: () => router.push(profiles.length ? '/player-info' : '/connect-game'),
     },
     {
       id: 'edit',
@@ -48,14 +40,14 @@ export default function ProfileScreen() {
     {
       id: 'history',
       title: 'Match History & Analytics',
-      subtitle: `View last ${activeGame.matches.length} matches analysis`,
+      subtitle: `View ${demo.matches.length} demo matches`,
       icon: 'time-outline',
       onPress: () => router.push('/player-info'),
     },
     {
       id: 'my-team',
       title: 'My Teams',
-      subtitle: 'Manage Team Phoenix and member roles',
+      subtitle: activeGame === 'mlbb' ? 'View teams and applications' : 'Manage your demo roster',
       icon: 'people-outline',
       onPress: () => router.push('/my-team'),
     },
@@ -104,33 +96,33 @@ export default function ProfileScreen() {
               <View style={styles.nameRow}>
                 <Text style={styles.playerName}>{displayName}</Text>
                 <View style={styles.rankBadge}>
-                  <Text style={styles.rankBadgeText}>{activeGame.rank.toUpperCase()}</Text>
+                  <Text style={styles.rankBadgeText}>{demo.defaultRank.toUpperCase()}</Text>
                 </View>
               </View>
               <Text style={styles.gameDetailText}>
-                {activeGame.gameTitle} • {activeGame.region}
+                {demo.title} • Demo stats
               </Text>
-              <Text style={styles.teamBadgeText}>Tag: {activeGame.gameTag}</Text>
+              <Text style={styles.teamBadgeText}>{profile ? `ID: ${profile.id}${profile.role ? ` · ${profile.role}` : ''}` : 'Player ID not linked'}</Text>
             </View>
           </View>
 
           {/* Stats Bar */}
           <View style={styles.statsBar}>
             <View style={styles.statCol}>
-              <Text style={styles.statNumber}>{activeGame.stats.totalMatches}</Text>
+              <Text style={styles.statNumber}>{demo.stats.totalMatches}</Text>
               <Text style={styles.statCaption}>Matches</Text>
             </View>
             <View style={styles.statDivider} />
             <View style={styles.statCol}>
               <Text style={[styles.statNumber, { color: ClutchTheme.colors.primaryDark }]}>
-                {activeGame.stats.winRate}
+                {demo.stats.winRate}
               </Text>
               <Text style={styles.statCaption}>Win Rate</Text>
             </View>
             <View style={styles.statDivider} />
             <View style={styles.statCol}>
               <Text style={[styles.statNumber, { color: ClutchTheme.colors.gold }]}>
-                {activeGame.stats.mvpCount}
+                {demo.stats.mvpCount}
               </Text>
               <Text style={styles.statCaption}>MVP Award</Text>
             </View>
@@ -138,9 +130,9 @@ export default function ProfileScreen() {
 
           {/* Favorite Heroes / Agents */}
           <View style={styles.heroesSection}>
-            <Text style={styles.heroesTitle}>Favorite Champions / Heroes:</Text>
+            <Text style={styles.heroesTitle}>Favorite {details.characters}:</Text>
             <View style={styles.heroChipsRow}>
-              {activeGame.favoriteCharacters.map((hero) => (
+              {demo.favoriteCharacters.map((hero) => (
                 <View key={hero} style={styles.heroChip}>
                   <Ionicons name="shield-checkmark" size={12} color={ClutchTheme.colors.primaryDark} />
                   <Text style={styles.heroChipText}>{hero}</Text>
@@ -155,14 +147,14 @@ export default function ProfileScreen() {
               style={styles.cardSecondaryBtn}
               onPress={() => router.push('/connect-game')}
               activeOpacity={0.7}>
-              <Text style={styles.cardSecondaryBtnText}>Re-link Game 🔄</Text>
+              <Text style={styles.cardSecondaryBtnText}>Link Game</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
               style={styles.cardPrimaryBtn}
               onPress={() => router.push('/player-info')}
               activeOpacity={0.8}>
-              <Text style={styles.cardPrimaryBtnText}>Full Stats →</Text>
+              <Text style={styles.cardPrimaryBtnText}>Game Profiles →</Text>
             </TouchableOpacity>
           </View>
         </View>

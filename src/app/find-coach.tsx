@@ -10,6 +10,8 @@ import {
 } from 'react-native';
 
 import { ClutchHeader } from '@/components/clutch/header';
+import { GAME_DETAILS } from '@/constants/game-details';
+import { useGameSelection } from '@/context/game-selection';
 import { ClutchTheme } from '@/constants/theme';
 
 interface CoachItem {
@@ -23,7 +25,7 @@ interface CoachItem {
   description: string;
 }
 
-const COACHES_DATA: CoachItem[] = [
+const MLBB_COACHES: CoachItem[] = [
   {
     id: '1',
     name: 'Coach Sarah',
@@ -56,18 +58,35 @@ const COACHES_DATA: CoachItem[] = [
   },
 ];
 
-const FILTER_CATEGORIES = [
-  { id: 'game', label: 'Game: MLBB' },
-  { id: 'rank', label: 'Rank: Mythic' },
-  { id: 'fee', label: 'Fee: Free' },
-  { id: 'exp', label: 'Exp: 3+ yrs' },
-];
+const GAME_COACHES = {
+  mlbb: MLBB_COACHES,
+  lol: [
+    { id: 'lol-macro', name: 'Coach Mira', game: 'LoL', experience: '4 years', fee: 'Free', rating: 5,
+      specialty: 'Jungle Pathing & Objective Control', description: 'Demo coaching profile for Rift macro and replay review.' },
+    { id: 'lol-lane', name: 'Coach Atlas', game: 'LoL', experience: '3 years', fee: 'Free', rating: 4,
+      specialty: 'Top Lane & Wave Management', description: 'Demo coaching profile for trading and lane priority.' },
+  ],
+  valorant: [
+    { id: 'val-aim', name: 'Coach Nova', game: 'Valorant', experience: '4 years', fee: 'Free', rating: 5,
+      specialty: 'Duelist Entry & Crosshair Placement', description: 'Demo coaching profile for positioning and first engagements.' },
+    { id: 'val-util', name: 'Coach Echo', game: 'Valorant', experience: '3 years', fee: 'Free', rating: 4,
+      specialty: 'Controller Utility & Retakes', description: 'Demo coaching profile for smoke timing and coordinated utility.' },
+  ],
+} satisfies Record<keyof typeof GAME_DETAILS, CoachItem[]>;
 
 export default function FindCoachScreen() {
+  const { activeGame } = useGameSelection();
+  const game = GAME_DETAILS[activeGame];
   const [search, setSearch] = useState('');
   const [activeFilter, setActiveFilter] = useState('game');
+  const filters = [
+    { id: 'game', label: `Game: ${game.short}` },
+    { id: 'rank', label: `Rank: ${game.rank}` },
+    { id: 'fee', label: 'Fee: Free' },
+    { id: 'exp', label: 'Exp: 3+ yrs' },
+  ];
 
-  const filteredCoaches = COACHES_DATA.filter((c) =>
+  const filteredCoaches = GAME_COACHES[activeGame].filter((c) =>
     c.name.toLowerCase().includes(search.toLowerCase()) ||
     c.specialty.toLowerCase().includes(search.toLowerCase())
   );
@@ -108,7 +127,7 @@ export default function FindCoachScreen() {
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.filterScroll}>
-          {FILTER_CATEGORIES.map((filter) => {
+          {filters.map((filter) => {
             const isSelected = activeFilter === filter.id;
             return (
               <TouchableOpacity
@@ -137,7 +156,7 @@ export default function FindCoachScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}>
         <Text style={styles.recommendedTitle}>
-          Recommended Coaches ({filteredCoaches.length})
+          {game.short} Demo Coaches ({filteredCoaches.length})
         </Text>
 
         {filteredCoaches.map((coach) => (

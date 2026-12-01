@@ -3,6 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import {
   Alert,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -10,7 +11,12 @@ import {
   View,
 } from 'react-native';
 
+import { linkingStyles } from '@/components/clutch/linking-styles';
 import { ClutchHeader } from '@/components/clutch/header';
+import { GAME_DETAILS } from '@/constants/game-details';
+import { useGameSelection } from '@/context/game-selection';
+import { useLiveTeams } from '@/hooks/use-live-teams';
+import { browseMlbbTeams } from '@/lib/mlbb-teams';
 import { ClutchTheme } from '@/constants/theme';
 
 interface TeamItem {
@@ -22,69 +28,67 @@ interface TeamItem {
   rating: number;
   description: string;
   tag: string;
+  minimumRank?: string | null;
 }
 
-const TEAMS_DATA: TeamItem[] = [
-  {
-    id: '1',
-    name: 'TEAM PHOENIX',
-    game: 'MLBB',
-    members: '4/5',
-    essentialRole: 'Roamer',
-    rating: 5,
-    description: 'Looking for an aggressive and communicative Roamer for upcoming tournaments.',
-    tag: 'Competitive',
-  },
-  {
-    id: '2',
-    name: 'VANGUARD ELITE',
-    game: 'MLBB',
-    members: '3/5',
-    essentialRole: 'Jungler, Mid',
-    rating: 5,
-    description: 'Mythic Glory squad practicing daily at 20:00. High win-rate required.',
-    tag: 'Semi-Pro',
-  },
-  {
-    id: '3',
-    name: 'NIGHT WATCHERS',
-    game: 'MLBB',
-    members: '4/5',
-    essentialRole: 'EXP Lane',
-    rating: 4,
-    description: 'Chill but focused team aiming for seasonal championship.',
-    tag: 'Tournament',
-  },
-  {
-    id: '4',
-    name: 'SOLAR ECLIPSE',
-    game: 'MLBB',
-    members: '2/5',
-    essentialRole: 'Gold Lane, Roamer',
-    rating: 5,
-    description: 'Forming new squad for ESL Open and community cups.',
-    tag: 'New Squad',
-  },
-];
+const changes = [
+  { table: 'teams', filter: 'game=eq.mlbb' },
+  { table: 'team_members' },
+] as const;
 
-const FILTER_CATEGORIES = [
-  { id: 'game', label: 'Game: MLBB' },
-  { id: 'rank', label: 'Rank: Mythic' },
-  { id: 'role', label: 'Role: All' },
-  { id: 'age', label: 'Age: 18+' },
-];
+const GAME_TEAMS: Record<keyof typeof GAME_DETAILS, TeamItem[]> = {
+  mlbb: [],
+  lol: [
+    { id: 'lol-rift', name: 'RIFT SENTINELS', game: 'LoL', members: '4/5', essentialRole: 'Jungle', rating: 5,
+      description: 'Campus team practicing map control and objective setups.', tag: 'Competitive' },
+    { id: 'lol-bot', name: 'BARON BRIGADE', game: 'LoL', members: '3/5', essentialRole: 'Bot / ADC, Support', rating: 4,
+      description: 'Looking for a bot-lane duo for weekly scrims.', tag: 'New Squad' },
+  ],
+  valorant: [
+    { id: 'val-guard', name: 'SPIKE GUARD', game: 'Valorant', members: '4/5', essentialRole: 'Controller', rating: 5,
+      description: 'Team practicing site executes and coordinated retakes.', tag: 'Competitive' },
+    { id: 'val-retake', name: 'RETAKE CREW', game: 'Valorant', members: '3/5', essentialRole: 'Initiator, Sentinel', rating: 4,
+      description: 'Looking for players who can gather intel and hold sites.', tag: 'New Squad' },
+  ],
+};
 
 export default function TeamsScreen() {
+  const { activeGame } = useGameSelection();
+  const game = GAME_DETAILS[activeGame];
+  const real = activeGame === 'mlbb';
+  const liveTeams = useLiveTeams('discovery', browseMlbbTeams, changes, real);
   const [search, setSearch] = useState('');
+  const [openOnly, setOpenOnly] = useState(false);
   const [activeFilter, setActiveFilter] = useState<string>('game');
+  const [selectedRole, setSelectedRole] = useState<{ game: string; role: string }>();
+  const role = selectedRole?.game === activeGame ? selectedRole.role : '';
+  const filters = [
+    { id: 'game', label: `Game: ${game.short}` },
+    real ? { id: 'recruiting', label: openOnly ? 'Recruiting only' : 'All teams' } : { id: 'rank', label: `Rank: ${game.rank}` },
+    { id: 'role', label: `Role: ${role || 'All'}` },
+    ...(real ? [] : [{ id: 'age', label: 'Age: 18+' }]),
+  ];
 
-  const filteredTeams = TEAMS_DATA.filter(
-    (t) =>
-      t.name.toLowerCase().includes(search.toLowerCase()) ||
-      t.essentialRole.toLowerCase().includes(search.toLowerCase())
+  const query = search.trim().toLowerCase();
+  const realTeams: TeamItem[] = (liveTeams.data ?? [])
+    .filter((team) => !openOnly || (team.is_recruiting && (team.team_members[0]?.count ?? 0) < team.max_members))
+    .map((team) => ({
+      id: team.id, name: team.name, game: 'MLBB',
+      members: `${team.team_members[0]?.count ?? 0}/${team.max_members}`,
+      essentialRole: team.required_roles.join(', ') || 'Any role', rating: 0,
+      description: team.description ?? '', tag: team.is_recruiting ? 'Recruiting' : 'Recruitment closed',
+      minimumRank: team.minimum_rank,
+    }));
+  const filteredTeams = (real ? realTeams : GAME_TEAMS[activeGame]).filter((team) =>
+    (!role || team.essentialRole === 'Any role' || team.essentialRole.toLowerCase().includes(role.toLowerCase())) &&
+    [team.name, team.essentialRole, team.description].some((value) => value.toLowerCase().includes(query)),
   );
 
   const handleJoinTeam = (team: TeamItem) => {
+    if (real) {
+      router.push({ pathname: '/team-details', params: { teamId: team.id } });
+      return;
+    }
     Alert.alert(
       'Apply to Team',
       `Would you like to send an application to join "${team.name}" as ${team.essentialRole}?`,
@@ -116,13 +120,13 @@ export default function TeamsScreen() {
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.filterScroll}>
-          {FILTER_CATEGORIES.map((filter) => {
+          {filters.map((filter) => {
             const isSelected = activeFilter === filter.id;
             return (
               <TouchableOpacity
                 key={filter.id}
                 style={[styles.filterChip, isSelected && styles.filterChipActive]}
-                onPress={() => setActiveFilter(filter.id)}
+                onPress={() => { setActiveFilter(filter.id); if (filter.id === 'recruiting') setOpenOnly((previous) => !previous); }}
                 activeOpacity={0.7}>
                 <Text
                   style={[styles.filterChipText, isSelected && styles.filterChipTextActive]}>
@@ -143,14 +147,35 @@ export default function TeamsScreen() {
 
       <ScrollView
         contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}>
+        showsVerticalScrollIndicator={false}
+        refreshControl={real ? <RefreshControl refreshing={liveTeams.loading} onRefresh={() => void liveTeams.refresh()} /> : undefined}>
         <View style={styles.listHeader}>
-          <Text style={styles.recommendedTitle}>Recommended Teams ({filteredTeams.length})</Text>
+          <Text style={styles.recommendedTitle}>{game.short} {real ? 'Teams' : 'Demo Teams'} ({filteredTeams.length})</Text>
           <TouchableOpacity onPress={() => router.push('/my-team')}>
             <Text style={styles.myTeamLink}>My Team →</Text>
           </TouchableOpacity>
         </View>
 
+        {real && liveTeams.userId && (
+          <TouchableOpacity style={styles.joinButton} onPress={() => router.push('/create-team')}>
+            <Text style={styles.joinButtonText}>Create Team</Text>
+          </TouchableOpacity>
+        )}
+        {real && !liveTeams.userId && <Text>Sign in to CLUTCH to find MLBB teams.</Text>}
+        {real && !!liveTeams.error && <Text accessibilityRole="alert" style={linkingStyles.error}>{liveTeams.error}</Text>}
+        {activeFilter === 'role' && (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={linkingStyles.choiceRow}>
+            {['', ...game.roles].map((item) => (
+              <TouchableOpacity key={item || 'all'} accessibilityRole="button" accessibilityState={{ selected: role === item }}
+                style={[linkingStyles.choice, role === item && linkingStyles.choiceActive]}
+                onPress={() => setSelectedRole({ game: activeGame, role: item })}>
+                <Text style={linkingStyles.secondary}>{item || 'All roles'}</Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        )}
+        {filteredTeams.length === 0 && (!real || (liveTeams.userId && !liveTeams.loading && !liveTeams.error)) &&
+          <Text>{real ? 'No MLBB teams match your filters.' : 'No demo teams match your filters.'}</Text>}
         {filteredTeams.map((team) => (
           <View key={team.id} style={styles.teamCard}>
             <View style={styles.cardHeader}>
@@ -183,6 +208,7 @@ export default function TeamsScreen() {
                   <Text style={styles.roleBadgeText}>{team.essentialRole}</Text>
                 </View>
               </View>
+              {real && <Text style={styles.infoValue}>Minimum rank: {team.minimumRank || 'Any'}</Text>}
             </View>
 
             <Text style={styles.descriptionText} numberOfLines={2}>
@@ -194,7 +220,7 @@ export default function TeamsScreen() {
                 style={styles.joinButton}
                 onPress={() => handleJoinTeam(team)}
                 activeOpacity={0.8}>
-                <Text style={styles.joinButtonText}>Apply to Team</Text>
+                <Text style={styles.joinButtonText}>{real ? 'View Team' : 'Apply to Team'}</Text>
                 <Ionicons name="arrow-forward" size={15} color={ClutchTheme.colors.white} />
               </TouchableOpacity>
             </View>

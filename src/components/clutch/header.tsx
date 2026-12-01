@@ -9,27 +9,29 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useTeamNotices } from '@/context/team-notices';
 import { ClutchTheme } from '@/constants/theme';
 
 interface ClutchHeaderProps {
   title?: string;
   showBack?: boolean;
+  onBack?: () => void;
   showSearch?: boolean;
   searchPlaceholder?: string;
   searchValue?: string;
   onSearchChange?: (text: string) => void;
-  unreadCount?: number;
 }
 
 export function ClutchHeader({
   title = 'PLAYER NAME',
   showBack = false,
+  onBack,
   showSearch = true,
   searchPlaceholder = 'Search...',
   searchValue,
   onSearchChange,
-  unreadCount = 3,
 }: ClutchHeaderProps) {
+  const unreadCount = useTeamNotices().data?.unread ?? 0;
   const insets = useSafeAreaInsets();
 
   return (
@@ -39,7 +41,7 @@ export function ClutchHeader({
         {showBack ? (
           <TouchableOpacity
             style={styles.backButton}
-            onPress={() => router.back()}
+            onPress={onBack ?? (() => router.back())}
             activeOpacity={0.7}>
             <Ionicons name="arrow-back" size={20} color={ClutchTheme.colors.text} />
             <Text style={styles.backButtonText}>Back</Text>

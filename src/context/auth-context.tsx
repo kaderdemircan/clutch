@@ -133,7 +133,6 @@ interface AuthContextType {
   isLoading: boolean;
   user: AppUser | null;
   session: Session | null;
-  gameAccount: GameAccount | null;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   signUp: (
     email: string,
@@ -142,13 +141,6 @@ interface AuthContextType {
   ) => Promise<{ error: Error | null; needsEmailConfirmation?: boolean }>;
   signOut: () => Promise<void>;
   resetPassword: (email: string) => Promise<{ error: Error | null }>;
-  linkGameAccount: (params: {
-    game: SupportedGame;
-    gameEmail: string;
-    gameTag: string;
-    region?: string;
-  }) => Promise<void>;
-  unlinkGameAccount: () => Promise<void>;
   login: (email?: string) => void;
   logout: () => void;
 }
@@ -158,13 +150,10 @@ const AuthContext = createContext<AuthContextType>({
   isLoading: true,
   user: null,
   session: null,
-  gameAccount: null,
   signIn: async () => ({ error: null }),
   signUp: async () => ({ error: null }),
   signOut: async () => {},
   resetPassword: async () => ({ error: null }),
-  linkGameAccount: async () => {},
-  unlinkGameAccount: async () => {},
   login: () => {},
   logout: () => {},
 });
@@ -174,7 +163,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const [session, setSession] = useState<Session | null>(null);
   const [user, setUser] = useState<AppUser | null>(null);
-  const [gameAccount, setGameAccount] = useState<GameAccount | null>(null);
 
   // Helper to sync user profile with Supabase PostgreSQL database
   const syncProfile = async (supabaseUser: SupabaseUser) => {
@@ -216,39 +204,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         });
       }
 
-      // 2. Fetch linked game account from public.game_accounts
-      const { data: dbGameAccount } = await supabase
-        .from('game_accounts')
-        .select('*')
-        .eq('user_id', supabaseUser.id)
-        .maybeSingle();
-
-      if (dbGameAccount) {
-        const gameKey = dbGameAccount.game as SupportedGame;
-        const preset = GAME_PRESETS[gameKey] || GAME_PRESETS.mlbb;
-
-        setGameAccount({
-          game: gameKey,
-          gameTitle: preset.title,
-          gameEmail: dbGameAccount.game_email || email,
-          gameTag: dbGameAccount.game_tag,
-          region: dbGameAccount.region || preset.defaultRegion,
-          rank: dbGameAccount.rank || preset.defaultRank,
-          isVerified: dbGameAccount.is_verified,
-          lastSyncedAt: dbGameAccount.last_synced_at
-            ? new Date(dbGameAccount.last_synced_at).toLocaleDateString()
-            : 'Recently',
-          favoriteCharacters:
-            dbGameAccount.favorite_characters && dbGameAccount.favorite_characters.length > 0
-              ? dbGameAccount.favorite_characters
-              : preset.favoriteCharacters,
-          matches: preset.matches,
-          stats:
-            dbGameAccount.stats && Object.keys(dbGameAccount.stats).length > 0
-              ? (dbGameAccount.stats as any)
-              : preset.stats,
-        });
-      }
     } catch (err) {
       console.warn('Profile synchronization error:', err);
       // Fallback local user
@@ -300,7 +255,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } else if (event === 'SIGNED_OUT') {
           setIsAuthenticated(false);
           setUser(null);
-          setGameAccount(null);
         }
 
         setIsLoading(false);
@@ -385,7 +339,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       setSession(null);
       setUser(null);
-      setGameAccount(null);
       setIsAuthenticated(false);
     }
   };
@@ -418,74 +371,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     signOut();
   };
 
-  // Game account linking (updates state + persists to PostgreSQL)
-  const linkGameAccount = async ({
-    game,
-    gameEmail,
-    gameTag,
-    region,
-  }: {
-    game: SupportedGame;
-    gameEmail: string;
-    gameTag: string;
-    region?: string;
-  }) => {
-    const preset = GAME_PRESETS[game];
-    const formattedTag = gameTag || `${user?.name || 'Player'}#${game.toUpperCase()}`;
-    const formattedRegion = region || preset.defaultRegion;
-
-    const newAccount: GameAccount = {
-      game,
-      gameTitle: preset.title,
-      gameEmail,
-      gameTag: formattedTag,
-      region: formattedRegion,
-      rank: preset.defaultRank,
-      isVerified: true,
-      lastSyncedAt: 'Just now',
-      favoriteCharacters: preset.favoriteCharacters,
-      matches: preset.matches,
-      stats: preset.stats,
-    };
-
-    setGameAccount(newAccount);
-
-    // Persist to Supabase if user is logged in
-    if (user?.id && user.id !== 'demo-user-id') {
-      try {
-        await supabase.from('game_accounts').upsert({
-          user_id: user.id,
-          game,
-          game_tag: formattedTag,
-          game_email: gameEmail,
-          region: formattedRegion,
-          rank: preset.defaultRank,
-          is_verified: true,
-          last_synced_at: new Date().toISOString(),
-          favorite_characters: preset.favoriteCharacters,
-          stats: preset.stats as any,
-        });
-      } catch (err) {
-        console.warn('Could not persist game account to Supabase:', err);
-      }
-    }
-  };
-
-  const unlinkGameAccount = async () => {
-    setGameAccount(null);
-    if (user?.id && user.id !== 'demo-user-id' && gameAccount) {
-      try {
-        await supabase
-          .from('game_accounts')
-          .delete()
-          .eq('user_id', user.id)
-          .eq('game', gameAccount.game);
-      } catch (err) {
-        console.warn('Could not remove game account from Supabase:', err);
-      }
-    }
-  };
-
   return (
     <AuthContext.Provider
       value={{
@@ -493,13 +378,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isLoading,
         user,
         session,
-        gameAccount,
         signIn,
         signUp,
         signOut,
         resetPassword,
-        linkGameAccount,
-        unlinkGameAccount,
         login,
         logout,
       }}>

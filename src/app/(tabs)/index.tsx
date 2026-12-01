@@ -10,31 +10,22 @@ import {
 } from 'react-native';
 
 import { ClutchHeader } from '@/components/clutch/header';
+import { GAME_DETAILS } from '@/constants/game-details';
 import { ClutchTheme } from '@/constants/theme';
 import { GAME_PRESETS, useAuth } from '@/context/auth-context';
+import { useGameSelection } from '@/context/game-selection';
 
 export default function HomeScreen() {
   const [search, setSearch] = useState('');
-  const { user, gameAccount } = useAuth();
-
-  // Use linked account or default to MLBB preset
-  const activeGame = gameAccount || {
-    game: 'mlbb' as const,
-    gameTitle: GAME_PRESETS.mlbb.title,
-    gameEmail: user?.email || 'player@clutch.gg',
-    gameTag: `${user?.name || 'Kader'}#MLBB`,
-    region: GAME_PRESETS.mlbb.defaultRegion,
-    rank: GAME_PRESETS.mlbb.defaultRank,
-    isVerified: true,
-    lastSyncedAt: 'Just now',
-    favoriteCharacters: GAME_PRESETS.mlbb.favoriteCharacters,
-    matches: GAME_PRESETS.mlbb.matches,
-    stats: GAME_PRESETS.mlbb.stats,
-  };
+  const { user } = useAuth();
+  const { activeGame, profiles } = useGameSelection();
+  const profile = profiles.find((item) => item.game === activeGame);
+  const demo = GAME_PRESETS[activeGame];
+  const details = GAME_DETAILS[activeGame];
 
   const playerName = user?.name ? user.name.charAt(0).toUpperCase() + user.name.slice(1) : 'Player';
 
-  const renderMatchCard = (match: (typeof activeGame.matches)[0], isSingle = false) => (
+  const renderMatchCard = (match: (typeof demo.matches)[0], isSingle = false) => (
     <View
       key={match.id}
       style={[styles.matchCard, isSingle && styles.matchCardSingle]}>
@@ -82,10 +73,9 @@ export default function HomeScreen() {
       <ClutchHeader
         title={playerName.toUpperCase()}
         showSearch={true}
-        searchPlaceholder={`Search ${activeGame.gameTitle} heroes, teammates...`}
+        searchPlaceholder={`Search ${demo.title} ${details.characters.toLowerCase()}, teammates...`}
         searchValue={search}
         onSearchChange={setSearch}
-        unreadCount={3}
       />
 
       <ScrollView
@@ -100,16 +90,16 @@ export default function HomeScreen() {
             <View style={styles.onlineDot} />
             <View>
               <Text style={styles.linkedTitle}>
-                {activeGame.gameTitle} • <Text style={styles.linkedTag}>{activeGame.gameTag}</Text>
+                {demo.title} • <Text style={styles.linkedTag}>{profile?.id ?? details.short}</Text>
               </Text>
               <Text style={styles.linkedSubtitle}>
-                Account Verified • Last 5 Matches Synced
+                {profile ? 'Manually linked · Game ownership unverified' : 'Choose a game or enter your player ID'}
               </Text>
             </View>
           </View>
 
           <View style={styles.switchGameBtn}>
-            <Text style={styles.switchGameText}>Switch / Re-sync</Text>
+            <Text style={styles.switchGameText}>{profile ? 'Switch game' : 'Link game'}</Text>
             <Ionicons name="refresh" size={14} color={ClutchTheme.colors.primaryDark} />
           </View>
         </TouchableOpacity>
@@ -118,21 +108,21 @@ export default function HomeScreen() {
         <View style={styles.gameBanner}>
           <View style={styles.gameBadge}>
             <Text style={styles.gameBadgeDot}>●</Text>
-            <Text style={styles.gameBadgeText}>LIVE GAME DATA</Text>
+            <Text style={styles.gameBadgeText}>DEMO GAME DATA</Text>
           </View>
-          <Text style={styles.gameTitle}>{activeGame.gameTitle}</Text>
+          <Text style={styles.gameTitle}>{demo.title}</Text>
           <Text style={styles.gameSubtitle}>
-            Rank: {activeGame.rank} • Region: {activeGame.region}
+            Rank: {demo.defaultRank} • Region: {demo.defaultRegion}{profile?.role ? ` • ${profile.role}` : ''}
           </Text>
         </View>
 
         {/* Recent Matches Section (Last 5 Matches Analyzed - 2-2-1 Layout) */}
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>LAST MATCHES (RECENT ANALYSIS)</Text>
+          <Text style={styles.sectionTitle}>LAST 5 MATCHES (DEMO)</Text>
           <View style={styles.sectionBadge}>
             <Text style={styles.sectionBadgeText}>
-              {activeGame.matches.filter((m) => m.result === 'VICTORY').length}W -{' '}
-              {activeGame.matches.filter((m) => m.result === 'DEFEAT').length}L
+              {demo.matches.filter((m) => m.result === 'VICTORY').length}W -{' '}
+              {demo.matches.filter((m) => m.result === 'DEFEAT').length}L
             </Text>
           </View>
         </View>
@@ -140,22 +130,22 @@ export default function HomeScreen() {
         <View style={styles.matchGrid}>
           {/* Row 1: matches 0 & 1 */}
           <View style={styles.matchRow}>
-            {activeGame.matches[0] && renderMatchCard(activeGame.matches[0])}
-            {activeGame.matches[1] && renderMatchCard(activeGame.matches[1])}
+            {demo.matches[0] && renderMatchCard(demo.matches[0])}
+            {demo.matches[1] && renderMatchCard(demo.matches[1])}
           </View>
 
           {/* Row 2: matches 2 & 3 */}
-          {activeGame.matches.length > 2 && (
+          {demo.matches.length > 2 && (
             <View style={styles.matchRow}>
-              {activeGame.matches[2] && renderMatchCard(activeGame.matches[2])}
-              {activeGame.matches[3] && renderMatchCard(activeGame.matches[3])}
+              {demo.matches[2] && renderMatchCard(demo.matches[2])}
+              {demo.matches[3] && renderMatchCard(demo.matches[3])}
             </View>
           )}
 
           {/* Row 3: 5th match (Centered) */}
-          {activeGame.matches[4] && (
+          {demo.matches[4] && (
             <View style={styles.matchRowCentered}>
-              {renderMatchCard(activeGame.matches[4], true)}
+              {renderMatchCard(demo.matches[4], true)}
             </View>
           )}
         </View>
@@ -165,19 +155,19 @@ export default function HomeScreen() {
           <View style={styles.statsLeft}>
             <View style={styles.statRow}>
               <Text style={styles.statLabel}>Kill Avg:</Text>
-              <Text style={styles.statValue}>{activeGame.stats.killAvg}</Text>
+              <Text style={styles.statValue}>{demo.stats.killAvg}</Text>
             </View>
             <View style={styles.statRow}>
               <Text style={styles.statLabel}>Death Avg:</Text>
-              <Text style={styles.statValue}>{activeGame.stats.deathAvg}</Text>
+              <Text style={styles.statValue}>{demo.stats.deathAvg}</Text>
             </View>
             <View style={styles.statRow}>
               <Text style={styles.statLabel}>Assist Avg:</Text>
-              <Text style={styles.statValue}>{activeGame.stats.assistAvg}</Text>
+              <Text style={styles.statValue}>{demo.stats.assistAvg}</Text>
             </View>
             <View style={styles.statRow}>
-              <Text style={styles.statLabel}>{activeGame.stats.secondaryMetricLabel}:</Text>
-              <Text style={styles.statValue}>{activeGame.stats.secondaryMetricValue}</Text>
+              <Text style={styles.statLabel}>{demo.stats.secondaryMetricLabel}:</Text>
+              <Text style={styles.statValue}>{demo.stats.secondaryMetricValue}</Text>
             </View>
           </View>
 
@@ -186,16 +176,16 @@ export default function HomeScreen() {
           <View style={styles.statsRight}>
             <Text style={styles.overallStatsTitle}>OVERALL STATS</Text>
             <View style={styles.statHighlightBadge}>
-              <Text style={styles.statHighlightValue}>{activeGame.stats.winRate}</Text>
+              <Text style={styles.statHighlightValue}>{demo.stats.winRate}</Text>
               <Text style={styles.statHighlightLabel}>WIN RATE</Text>
             </View>
             <View style={styles.subStatsRow}>
               <View style={styles.miniStat}>
-                <Text style={styles.miniStatNum}>{activeGame.stats.totalMatches}</Text>
+                <Text style={styles.miniStatNum}>{demo.stats.totalMatches}</Text>
                 <Text style={styles.miniStatLabel}>Matches</Text>
               </View>
               <View style={styles.miniStat}>
-                <Text style={styles.miniStatNum}>{activeGame.stats.mvpCount}</Text>
+                <Text style={styles.miniStatNum}>{demo.stats.mvpCount}</Text>
                 <Text style={styles.miniStatLabel}>MVP</Text>
               </View>
             </View>

@@ -9,7 +9,10 @@ import {
   View,
 } from 'react-native';
 
+import { MyMlbbTeams } from '@/components/clutch/my-mlbb-teams';
 import { ClutchHeader } from '@/components/clutch/header';
+import { GAME_DETAILS } from '@/constants/game-details';
+import { useGameSelection } from '@/context/game-selection';
 import { ClutchTheme } from '@/constants/theme';
 
 interface MemberItem {
@@ -21,7 +24,7 @@ interface MemberItem {
   isCoach?: boolean;
 }
 
-const ROSTER: MemberItem[] = [
+const MLBB_ROSTER: MemberItem[] = [
   { id: '1', name: 'You (Kader)', role: 'EXP Lane', rank: 'Mythic Immortal', isCaptain: true },
   { id: '2', name: 'ShadowBlade', role: 'Jungler', rank: 'Mythic Glory' },
   { id: '3', name: 'Astraea', role: 'Mid Lane', rank: 'Mythic Glory' },
@@ -31,10 +34,27 @@ const ROSTER: MemberItem[] = [
 ];
 
 export default function MyTeamScreen() {
+  const { activeGame } = useGameSelection();
+  return activeGame === 'mlbb' ? <MyMlbbTeams /> : <DemoTeam />;
+}
+
+function DemoTeam() {
+  const { activeGame, profiles } = useGameSelection();
+  const game = GAME_DETAILS[activeGame];
+  const role = profiles.find((profile) => profile.game === activeGame)?.role;
+  const roster = (activeGame === 'mlbb' ? MLBB_ROSTER : Array.from({ length: 5 }, (_, index) => ({
+    id: String(index + 1),
+    name: index === 0 ? 'You' : `Demo teammate ${index}`,
+    role: activeGame === 'valorant' && index === 4 ? 'Flex' : game.roles[index],
+    rank: game.rank,
+    isCaptain: index === 0,
+    isCoach: false,
+  }))).map((member, index) => index === 0 && role ? { ...member, role } : member);
+
   const handleLeaveTeam = () => {
     Alert.alert(
       'Leave Team',
-      'Are you sure you want to leave TEAM PHOENIX? You will lose access to team scrims and tournament registrations.',
+      `Leave the ${game.team} demo roster?`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -65,11 +85,11 @@ export default function MyTeamScreen() {
           <View style={styles.teamLogoCircle}>
             <Ionicons name="shield" size={36} color={ClutchTheme.colors.primaryDark} />
           </View>
-          <Text style={styles.teamBannerTitle}>TEAM PHOENIX</Text>
-          <Text style={styles.teamBannerSubtitle}>MLBB Competitive Squad • Global Division</Text>
+          <Text style={styles.teamBannerTitle}>{game.team}</Text>
+          <Text style={styles.teamBannerSubtitle}>{game.short} · Demo Squad · {game.region}</Text>
           <View style={styles.teamStatsRow}>
             <View style={styles.teamBadge}>
-              <Text style={styles.teamBadgeText}>6/6 Roster Full</Text>
+              <Text style={styles.teamBadgeText}>{roster.length}/{roster.length} Roster Full</Text>
             </View>
             <View style={[styles.teamBadge, { backgroundColor: '#E8F5E9' }]}>
               <Text style={[styles.teamBadgeText, { color: ClutchTheme.colors.success }]}>
@@ -80,11 +100,11 @@ export default function MyTeamScreen() {
         </View>
 
         {/* Roster Title */}
-        <Text style={styles.rosterSectionTitle}>TEAM ROSTER (6)</Text>
+        <Text style={styles.rosterSectionTitle}>TEAM ROSTER ({roster.length})</Text>
 
         {/* Member Cards */}
         <View style={styles.rosterContainer}>
-          {ROSTER.map((member) => (
+          {roster.map((member) => (
             <View key={member.id} style={styles.memberCard}>
               <View style={[styles.memberAvatar, member.isCoach && styles.coachAvatar]}>
                 <Ionicons

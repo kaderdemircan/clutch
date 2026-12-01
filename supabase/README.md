@@ -83,3 +83,75 @@ The reusable client is initialized in:
 - Provides fallback to `localStorage` on web.
 - Includes `isSupabaseConfigured()` helper to gracefully fall back to mock/demo data when credentials are not yet configured.
 - Full TypeScript types are available in `src/types/database.ts`.
+
+## Real MLBB team demonstration
+
+### Supabase setup
+
+1. Apply [migration 008](./migrations/008_manual_game_profiles.sql) and then [migration 009](./migrations/009_mlbb_team_system.sql). Use the SQL Editor for projects originally initialized with `schema.sql`. Apply each unapplied file separately. Use `npx supabase db push` only when the original migrations are tracked by the CLI. Keep RLS enabled.
+2. Enable Supabase Auth Email sign-in. If email confirmation is enabled, prepare two different inboxes and confirm both accounts before class. Use different usernames. MLBB linking saves the entered ID, server and optional role and rank through `clutch_mlbb`. This flow uses no game-provider API or verification email.
+3. Confirm the `supabase_realtime` publication includes `public.teams`, `public.team_members`, `public.team_applications`, and `public.notifications`. Migration 009 adds these tables when the publication exists. If it was absent, enable the four tables in Supabase Database → Publications and refresh both apps.
+4. Set `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` in `.env.local` for development. In the Expo project dashboard, set the same two **plain text** variables in the **Preview** environment. Use the project's public client key. The backend role key stays server-side.
+
+### Android preview APK
+
+The preview profile uses internal distribution and produces an APK with the JavaScript bundle included. The app needs internet access to Supabase on both phones.
+
+1. Log in with `npx eas-cli@latest login`. If the repository has no linked EAS project yet, run `npx eas-cli@latest init` and select the intended Expo account and project.
+2. After the preview variables are set, build with `npx eas-cli@latest build --platform android --profile preview`. Use the repository's existing Android signing credentials if you have them, or let EAS generate internal-build credentials at the prompt.
+3. Open the build's install link on both Android phones, download the APK, and allow installation from that source if Android asks. Alternatively, after downloading the APK, run `adb install -r clutch-preview.apk` with each phone connected and USB debugging enabled.
+
+[Expo APK guide](https://docs.expo.dev/build-reference/apk/) · [EAS environment variables](https://docs.expo.dev/eas/environment-variables/) · [Supabase Postgres Changes](https://supabase.com/docs/guides/realtime/postgres-changes)
+
+### Cross-platform rehearsal
+
+Use the existing Supabase project for both phones. The Android `preview` profile and future iOS `testflight` profile use the same EAS **Preview** environment. Expo Go gets its two public Supabase settings from the development machine's `.env.local`. Use identical URL and public key values in both places. Restart Metro after editing `.env.local` and rebuild the APK after editing EAS variables. Keep service-role keys and email service credentials in Supabase only.
+
+**iPhone, same network.** Install Expo Go from the App Store and check that it supports the project's SDK 58. In the repository, run `npm ci` if dependencies have yet to be installed, then run `npx expo start --go`. Open the QR code with the iPhone Camera and continue in Expo Go. If prompted for local network access, allow it for the LAN test.
+
+**iPhone, remote.** Run `npx expo start --go --tunnel ngrok` and share the QR code or Expo project link from the terminal with your testers. The default `npx expo start --go --tunnel` uses Expo’s signed tunnel. Use it after signing in on the development machine with `npx expo login`. Keep that process running and the development computer awake. When the tunnel restarts, share the new link. The tunnel carries the Expo Go bundle. Login, team data, and Realtime connect directly to Supabase from both phones. Android testers can instead use the installed standalone APK while Metro is stopped. Expo Go testing requires no paid Apple Developer membership. [Expo CLI tunnel guide](https://docs.expo.dev/more/expo-cli/) · [Expo Go installation](https://expo.dev/go)
+
+**Auth and permissions.** Both native platforms use SecureStore for the CLUTCH session. Each friend signs in inside the app they are testing. If email confirmation is enabled in Supabase, confirm in the browser, then return to CLUTCH and sign in with the email and password. In Supabase Auth URL Configuration, use the project's existing reachable Site URL rather than a localhost link for friends testing remotely. The current native app sends password-reset emails and has no in-app recovery callback. Signup confirmation and regular password sign-in can be tested without a native deep link. [Supabase redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls) · [Expo SecureStore](https://docs.expo.dev/versions/v58.0.0/sdk/securestore/)
+
+**MLBB launcher.** On iPhone, use the home screen or the App Store listing to open MLBB. Android preview builds contain Android's package visibility entries for the global and US MLBB packages. If Expo Go falls back to the store, switch to the game manually and return to CLUTCH. The team workflow uses in-app Realtime notifications and needs no push permissions. [Expo IntentLauncher](https://docs.expo.dev/versions/v58.0.0/sdk/intent-launcher/)
+
+**Optional later: TestFlight.** The `testflight` build profile uses App Store distribution and increments the internal build number. The iOS bundle identifier is `com.kaderdemircan.clutch`. After obtaining Apple Developer Program access and creating the matching App Store Connect app, run `npx eas-cli@latest build --platform ios --profile testflight`, then `npx eas-cli@latest submit --platform ios` and select that build. Use App Store Connect to add testers once the build is processed. External TestFlight distribution can require beta review. [EAS iOS submission guide](https://docs.expo.dev/submit/ios/) · [Apple TestFlight](https://developer.apple.com/testflight/)
+
+### Two-phone presentation checklist
+
+1. Use two separate CLUTCH accounts, one on the Android APK and one on iPhone Expo Go. Save a different MLBB ID on each phone in the format `123456789 (1234)`. Add a rank and role to demonstrate the owner's applicant view.
+2. On A, open **Teams → Create Team**, set the capacity to two including the owner, and leave recruitment open. On B, search for the team and open it. Send an application with a role and message.
+3. On A, open the new bell notification. Approve from **Incoming Applications**. On B, open the acceptance notification and confirm **My Team** shows the membership, counted as the second member.
+4. Restart both apps and check the signed-in sessions, profiles, application state, roster, and unread/read notifications. Rotate the owner and applicant roles so both platforms exercise creation, approvals, and rejection. Check iPhone home-indicator spacing, the team form keyboard, and navigating back from a notification. Pull down to refresh if a device reconnects after a network interruption.
+5. In a separate round, cancel and reapply, then reject from A. Use a full or closed team and try applying again. Briefly disable internet on one phone and check that pending actions show an error and can be retried.
+
+The existing LoL and Valorant game selection and demo screens remain available. MLBB team roles are selectable, and team minimum rank is shown to applicants as a self-reported requirement.
+
+## Optional email verification backend (paused)
+
+### Supabase and Resend
+
+1. Apply [migration 008](./migrations/008_manual_game_profiles.sql) after migrations 001–007. If you initialized the database with `schema.sql`, run migration 008 separately in the SQL Editor. If the earlier migrations are tracked by the CLI, run `npx supabase db push` in the linked project.
+2. Verify a sender domain in Resend and create a sending key. Set these secrets on the Supabase project:
+   - `RESEND_API_KEY` is the Resend sending API key.
+   - `GAME_LINK_VERIFICATION_FROM` is a sender on the verified domain, such as `CLUTCH <verify@example.com>`.
+   - `GAME_LINK_CODE_SECRET` is a persistent random secret. Generate it with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`.
+3. Deploy with `npx supabase functions deploy game-profile --project-ref YOUR_PROJECT_REF --no-verify-jwt`. The function authenticates the CLUTCH access token directly with Supabase Auth and uses the built-in `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` server-side.
+4. Set `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` in `.env.local` for the same project. Keep existing Supabase Auth SMTP and login settings for CLUTCH registration and sign-in. The game verification emails use the Resend sender independently.
+
+The code expires in 10 minutes and accepts up to five incorrect guesses. Resending replaces the previous code and is available after 60 seconds. Send limits apply across games per CLUTCH account and destination. Existing unverified demo rows can be replaced by completing the game linking form.
+
+### Optional Riot development API
+
+This version uses manually entered League of Legends and Valorant profiles. A future private LoL prototype can obtain a development key from the Riot Developer Portal, store it only as a backend secret, and use the official Account-V1 Riot ID to PUUID lookup plus the appropriate official Summoner, League, and Match APIs. Development keys expire every 24 hours. Review Riot's product registration and key restrictions before sharing a prototype. Keep the manual profile usable when requests fail, and treat API records as game data. League of Legends and Valorant linking, including the classroom demonstration, run without a Riot key. [Riot key rules](https://developer.riotgames.com/docs/portal#web-apis_api-keys) · [League of Legends API guidance](https://developer.riotgames.com/docs/lol) · [Valorant API guidance](https://developer.riotgames.com/docs/valorant)
+
+### Phone and classroom walkthrough
+
+1. Run `npx expo start` and scan the QR code in SDK 58 Expo Go. Sign up or sign in using a normal CLUTCH account. If the classroom Wi-Fi blocks local devices, use `npx expo start --go --tunnel ngrok`.
+2. Open **Link Game**, select MLBB, and enter a draft. Tap **Open Mobile Legends**, then return and show that CLUTCH kept the draft. Android uses Expo's package launcher. If Expo Go cannot see the installed game, use Google Play or the home screen. A CLUTCH Android build adds package visibility. On iOS, use the home screen or **Open** from the official App Store listing if available.
+3. Send a verification code. Show the masked destination, countdown, and an incorrect attempt. Paste the real inbox code, confirm the connection, and open **Game Profiles**.
+4. Add League of Legends and Valorant using their forms. To rehearse all three in quick succession, plan for the per-account 60-second cooldown and use inboxes that you control. Show **Email Verified**, **Manually linked**, and **Game ownership unverified**.
+5. Restart the app, switch between saved game profiles, edit one and verify the email again, then disconnect it. Show that the other profiles and the CLUTCH login remain active. The home screen shows the five original MLBB demonstration matches.
+6. Before class, confirm the Resend sender reaches your inbox, test resending after a minute, test an expired code after ten minutes, and try sending with the phone offline to verify the error state.
+
+[Supabase Edge Function email example](https://supabase.com/docs/guides/functions/examples/send-emails) · [Expo IntentLauncher reference](https://docs.expo.dev/versions/v58.0.0/sdk/intent-launcher/)

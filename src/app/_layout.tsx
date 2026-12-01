@@ -5,6 +5,8 @@ import { ActivityIndicator, useColorScheme, View } from 'react-native';
 
 import { ClutchTheme } from '@/constants/theme';
 import { AuthProvider, useAuth } from '@/context/auth-context';
+import { TeamNoticesProvider } from '@/context/team-notices';
+import { GameSelectionProvider } from '@/context/game-selection';
 
 function RouteProtection() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -46,6 +48,8 @@ function RouteProtection() {
       <Stack.Screen name="connect-game" options={{ headerShown: false }} />
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="find-coach" options={{ headerShown: false }} />
+      <Stack.Screen name="create-team" />
+      <Stack.Screen name="team-details" />
       <Stack.Screen name="my-team" options={{ headerShown: false }} />
       <Stack.Screen name="notifications" options={{ headerShown: false }} />
       <Stack.Screen name="settings" options={{ headerShown: false }} />
@@ -61,7 +65,11 @@ export default function RootLayout() {
     <AuthProvider>
       <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
         <StatusBar style="dark" />
-        <RouteProtection />
+        <GameSelectionProvider>
+          <TeamNoticesProvider>
+            <RouteProtection />
+          </TeamNoticesProvider>
+        </GameSelectionProvider>
       </ThemeProvider>
     </AuthProvider>
   );

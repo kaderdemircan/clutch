@@ -1,6 +1,8 @@
+import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import {
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -9,67 +11,17 @@ import {
 } from 'react-native';
 
 import { ClutchHeader } from '@/components/clutch/header';
+import { useTeamNotices } from '@/context/team-notices';
+import { useTeamMutation } from '@/components/clutch/team-ui';
+import { markNoticesRead, type Notice } from '@/lib/mlbb-teams';
 import { ClutchTheme } from '@/constants/theme';
 
-interface NotificationItem {
-  id: string;
-  category: 'team' | 'coach' | 'invite' | 'other';
-  title: string;
-  time: string;
-  read: boolean;
-  icon: string;
+function category(item: Notice) {
+  if (item.type === 'team_application') return 'team';
+  if (item.type === 'team_invite') return 'invite';
+  if (item.type === 'coach_booking') return 'coach';
+  return 'other';
 }
-
-const NOTIFICATIONS_DATA: NotificationItem[] = [
-  {
-    id: '1',
-    category: 'invite',
-    title: 'Marcus sent you a team invitation for "Apex Champions".',
-    time: '10 min ago',
-    read: false,
-    icon: 'mail-unread',
-  },
-  {
-    id: '2',
-    category: 'coach',
-    title: 'Coach Sarah accepted your coaching session request.',
-    time: '1 hour ago',
-    read: false,
-    icon: 'school',
-  },
-  {
-    id: '3',
-    category: 'team',
-    title: 'Team Phoenix is looking for a Jungler for tonight\'s scrim.',
-    time: '3 hours ago',
-    read: true,
-    icon: 'people',
-  },
-  {
-    id: '4',
-    category: 'invite',
-    title: 'Your application to "Vanguard Elite" was accepted.',
-    time: 'Yesterday',
-    read: true,
-    icon: 'checkmark-circle',
-  },
-  {
-    id: '5',
-    category: 'team',
-    title: 'Your team invited you to play the tournament qualifier match.',
-    time: '2 days ago',
-    read: true,
-    icon: 'game-controller',
-  },
-  {
-    id: '6',
-    category: 'other',
-    title: 'Your Clutch player profile has been verified and created.',
-    time: '3 days ago',
-    read: true,
-    icon: 'shield-checkmark',
-  },
-];
 
 const CATEGORIES = [
   { id: 'all', label: 'All' },
@@ -81,15 +33,22 @@ const CATEGORIES = [
 
 export default function NotificationsScreen() {
   const [activeTab, setActiveTab] = useState('all');
-  const [notifications, setNotifications] = useState(NOTIFICATIONS_DATA);
+  const query = useTeamNotices();
+  const action = useTeamMutation(query.refresh);
+  const filtered = (query.data?.notices ?? []).filter((item) => activeTab === 'all' || category(item) === activeTab);
 
-  const filtered = notifications.filter(
-    (n) => activeTab === 'all' || n.category === activeTab
-  );
+  function markAllRead() {
+    if (query.userId) void action.run(() => markNoticesRead(query.userId!), '');
+  }
 
-  const markAllRead = () => {
-    setNotifications((prev) => prev.map((item) => ({ ...item, read: true })));
-  };
+  async function openNotice(item: Notice) {
+    const userId = query.userId;
+    if (!userId) return;
+    if (!item.is_read && !await action.run(() => markNoticesRead(userId, item.id), '')) return;
+    if (item.data?.teamId) {
+      router.push({ pathname: '/team-details', params: { teamId: item.data.teamId, applicationId: item.data.applicationId } });
+    }
+  }
 
   return (
     <View style={styles.container}>
@@ -126,43 +85,49 @@ export default function NotificationsScreen() {
 
       <ScrollView
         contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}>
+        showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={query.loading} onRefresh={() => void query.refresh()} />}>
         <View style={styles.listHeader}>
           <Text style={styles.allNotifTitle}>All Notifications ({filtered.length})</Text>
-          <TouchableOpacity onPress={markAllRead}>
+          <TouchableOpacity onPress={markAllRead} disabled={action.busy || !query.data?.unread}>
             <Text style={styles.markReadText}>Mark all as read</Text>
           </TouchableOpacity>
         </View>
 
+        {!!(action.error || query.error) && <Text accessibilityRole="alert">{action.error || query.error}</Text>}
+        {!query.userId && <Text>Sign in to CLUTCH to receive notifications.</Text>}
+        {!!query.userId && !query.loading && !query.error && !filtered.length && <Text>No notifications to display.</Text>}
         <View style={styles.notificationsContainer}>
           {filtered.map((item) => (
-            <View
+            <TouchableOpacity
+              onPress={() => void openNotice(item)} disabled={action.busy}
+              accessibilityRole="button"
               key={item.id}
-              style={[styles.notifCard, !item.read && styles.notifCardUnread]}>
+              style={[styles.notifCard, !item.is_read && styles.notifCardUnread]}>
               <View
                 style={[
                   styles.iconCircle,
-                  !item.read && styles.iconCircleUnread,
+                  !item.is_read && styles.iconCircleUnread,
                 ]}>
                 <Ionicons
-                  name={item.icon as any}
+                  name={category(item) === 'team' ? 'people' : 'notifications-outline'}
                   size={20}
                   color={
-                    !item.read ? ClutchTheme.colors.primaryDark : ClutchTheme.colors.textMuted
+                    !item.is_read ? ClutchTheme.colors.primaryDark : ClutchTheme.colors.textMuted
                   }
                 />
               </View>
 
               <View style={styles.notifContent}>
                 <Text
-                  style={[styles.notifText, !item.read && styles.notifTextUnread]}>
+                  style={[styles.notifText, !item.is_read && styles.notifTextUnread]}>
                   {item.title}
                 </Text>
-                <Text style={styles.timeText}>{item.time}</Text>
+                <Text style={styles.timeText}>{item.body ? `${item.body} · ` : ''}{new Date(item.created_at).toLocaleString()}</Text>
               </View>
 
-              {!item.read && <View style={styles.unreadDot} />}
-            </View>
+              {!item.is_read && <View style={styles.unreadDot} />}
+            </TouchableOpacity>
           ))}
         </View>
       </ScrollView>

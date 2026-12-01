@@ -1,6 +1,8 @@
-import { router } from 'expo-router';
+import { useRef, useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
+  ActivityIndicator,
   Alert,
   ScrollView,
   StyleSheet,
@@ -10,11 +12,53 @@ import {
 } from 'react-native';
 
 import { ClutchHeader } from '@/components/clutch/header';
+import { linkingStyles } from '@/components/clutch/linking-styles';
+import { GAME_DETAILS } from '@/constants/game-details';
 import { ClutchTheme } from '@/constants/theme';
-import { useAuth } from '@/context/auth-context';
+import { GAME_PRESETS, useAuth } from '@/context/auth-context';
+import { useGameSelection } from '@/context/game-selection';
+import { isSupportedGame, type SupportedGame } from '../../supabase/functions/_shared/game-draft';
 
 export default function PlayerInfoScreen() {
   const { user } = useAuth();
+  const { profiles, loading, activeGame, select, disconnect: removeProfile } = useGameSelection();
+  const { game } = useLocalSearchParams<{ game?: string }>();
+  const selectedGame = isSupportedGame(game) ? game : activeGame;
+  const profile = profiles.find((item) => item.game === selectedGame);
+  const demo = GAME_PRESETS[selectedGame];
+  const details = GAME_DETAILS[selectedGame];
+  const [disconnecting, setDisconnecting] = useState(false);
+  const [disconnectError, setDisconnectError] = useState('');
+  const busy = useRef(false);
+
+  async function switchGame(next: SupportedGame) {
+    setDisconnectError('');
+    try {
+      await select(next);
+      router.setParams({ game: next });
+    } catch {
+      setDisconnectError('Could not switch games. Try again.');
+    }
+  }
+
+  async function disconnect(gameToDisconnect: SupportedGame) {
+    if (busy.current) return;
+    busy.current = true;
+    setDisconnectError('');
+    setDisconnecting(true);
+    try {
+      await removeProfile(gameToDisconnect);
+      router.setParams({ game: gameToDisconnect });
+    } catch (cause) {
+      setDisconnectError(cause instanceof Error ? cause.message : 'Could not disconnect the game profile.');
+    } finally {
+      busy.current = false;
+      setDisconnecting(false);
+    }
+  }
+
+  const openGameForm = (gameToEdit: SupportedGame) =>
+    router.push({ pathname: '/connect-game', params: { game: gameToEdit } });
   const displayName = user?.name ? user.name.charAt(0).toUpperCase() + user.name.slice(1) : 'Kader';
 
   const handleEditProfile = () => {
@@ -26,12 +70,65 @@ export default function PlayerInfoScreen() {
       <ClutchHeader
         title="INFORMATION"
         showBack={true}
+        onBack={() => router.canGoBack() ? router.back() : router.replace('/(tabs)')}
         showSearch={false}
       />
 
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}>
+        <View style={[linkingStyles.card, styles.gameProfilesCard]}>
+          <Text style={linkingStyles.title}>Game Profiles</Text>
+          {profiles.length > 0 && (
+            <View style={styles.gameTabs}>
+              {profiles.map(({ game: connectedGame }) => (
+                <TouchableOpacity key={connectedGame} accessibilityRole="button"
+                  accessibilityState={{ selected: selectedGame === connectedGame }} disabled={disconnecting}
+                  onPress={() => void switchGame(connectedGame)}
+                  style={[styles.gameTab, selectedGame === connectedGame && styles.gameTabActive]}>
+                  <Text style={linkingStyles.secondary}>{GAME_PRESETS[connectedGame].title}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          )}
+          {loading ? <ActivityIndicator color={ClutchTheme.colors.primaryDark} /> : profile ? (
+            <>
+              <Text style={linkingStyles.label}>{GAME_PRESETS[profile.game].title}</Text>
+              <Text style={linkingStyles.description}>Manually linked · Game ownership unverified</Text>
+              <Text style={linkingStyles.description}>Self-reported player information · Live API data unavailable</Text>
+              <View style={styles.dataRow}>
+                <Text style={styles.dataLabel}>Player ID</Text>
+                <Text selectable style={[styles.dataValue, styles.profileValue]}>{profile.id}</Text>
+              </View>
+              {profile.role && <Text style={linkingStyles.description}>Preferred role · {profile.role}</Text>}
+              {profile.rank && <Text style={linkingStyles.description}>Rank · {profile.rank}</Text>}
+              <TouchableOpacity accessibilityRole="button" disabled={disconnecting} style={linkingStyles.button} onPress={() => openGameForm(profile.game)}>
+                <Text style={linkingStyles.buttonText}>Edit game profile</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                accessibilityRole="button"
+                disabled={disconnecting}
+                onPress={() => Alert.alert('Disconnect game profile?', 'This removes the saved game profile from CLUTCH.', [
+                  { text: 'Cancel', style: 'cancel' },
+                  { text: 'Disconnect', style: 'destructive', onPress: () => void disconnect(profile.game) },
+                ])}>
+                <Text style={linkingStyles.secondary}>{disconnecting ? 'Disconnecting…' : 'Disconnect profile'}</Text>
+              </TouchableOpacity>
+            </>
+          ) : (
+            <Text style={linkingStyles.description}>
+              {`${demo.title} · No local profile`}
+            </Text>
+          )}
+          {!!disconnectError && <Text accessibilityRole="alert" style={linkingStyles.error}>{disconnectError}</Text>}
+          {!loading && (
+            <TouchableOpacity accessibilityRole="button" disabled={disconnecting}
+              onPress={() => router.push('/connect-game')} style={linkingStyles.button}>
+              <Text style={linkingStyles.buttonText}>Add Game Profile</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+
         {/* Main Information Card */}
         <View style={styles.infoCard}>
           <View style={styles.cardTop}>
@@ -41,14 +138,9 @@ export default function PlayerInfoScreen() {
               </Text>
             </View>
             <View style={styles.titleBox}>
-              <Text style={styles.brandTitle}>CLUTCH PLAYER</Text>
+              <Text style={styles.brandTitle}>CLUTCH PLAYER · DEMO STATS</Text>
               <Text style={styles.playerName}>{displayName}</Text>
-              <View style={styles.badgeRow}>
-                <View style={styles.verifiedBadge}>
-                  <Ionicons name="checkmark-circle" size={14} color={ClutchTheme.colors.success} />
-                  <Text style={styles.verifiedText}>Verified Competitor</Text>
-                </View>
-              </View>
+
             </View>
           </View>
 
@@ -58,63 +150,63 @@ export default function PlayerInfoScreen() {
           <View style={styles.dataList}>
             <View style={styles.dataRow}>
               <Text style={styles.dataLabel}>Game:</Text>
-              <Text style={styles.dataValue}>Mobile Legends: Bang Bang</Text>
+              <Text style={styles.dataValue}>{demo.title}</Text>
             </View>
 
             <View style={styles.dataRow}>
               <Text style={styles.dataLabel}>Rank:</Text>
               <View style={styles.rankPill}>
                 <Ionicons name="sparkles" size={13} color={ClutchTheme.colors.primaryDark} />
-                <Text style={styles.rankPillText}>Mythic Immortal (124 Stars)</Text>
+                <Text style={styles.rankPillText}>{demo.defaultRank}</Text>
               </View>
             </View>
 
             <View style={styles.dataRow}>
               <Text style={styles.dataLabel}>Main Role:</Text>
-              <Text style={styles.dataValueBold}>EXP Lane / Offlane</Text>
+              <Text style={styles.dataValueBold}>{profile?.role ?? details.roles[0]}</Text>
             </View>
 
             <View style={styles.dataRow}>
               <Text style={styles.dataLabel}>Matches:</Text>
-              <Text style={styles.dataValue}>438 Played</Text>
+              <Text style={styles.dataValue}>{selectedGame === 'mlbb' ? 438 : demo.stats.totalMatches} Played</Text>
             </View>
 
             <View style={styles.dataRow}>
               <Text style={styles.dataLabel}>Win Rate:</Text>
               <Text style={[styles.dataValueBold, { color: ClutchTheme.colors.primaryDark }]}>
-                61.4%
+                {selectedGame === 'mlbb' ? '61.4%' : demo.stats.winRate}
               </Text>
             </View>
 
             <View style={styles.dataRow}>
               <Text style={styles.dataLabel}>MVP Awards:</Text>
               <Text style={[styles.dataValueBold, { color: ClutchTheme.colors.gold }]}>
-                92 Times
+                {selectedGame === 'mlbb' ? 92 : demo.stats.mvpCount} Times
               </Text>
             </View>
 
             <View style={styles.dataRow}>
               <Text style={styles.dataLabel}>Current Team:</Text>
               <TouchableOpacity onPress={() => router.push('/my-team')}>
-                <Text style={styles.teamLink}>TEAM PHOENIX (Captain) →</Text>
+                <Text style={styles.teamLink}>{selectedGame === 'mlbb' ? 'View MLBB teams' : details.team} →</Text>
               </TouchableOpacity>
             </View>
           </View>
 
           {/* Favorite Heroes */}
           <View style={styles.heroesContainer}>
-            <Text style={styles.heroesHeader}>Favorite Heroes</Text>
+            <Text style={styles.heroesHeader}>Favorite {details.characters}</Text>
             <View style={styles.heroesGrid}>
-              {[
+              {(selectedGame === 'mlbb' ? [
                 { name: 'Benedetta', wr: '68%', matches: '184 M' },
                 { name: 'Chou', wr: '62%', matches: '120 M' },
                 { name: 'Paquito', wr: '59%', matches: '86 M' },
-              ].map((hero) => (
+              ] : demo.favoriteCharacters.map((name) => ({ name, wr: 'Demo', matches: '' }))).map((hero) => (
                 <View key={hero.name} style={styles.heroCard}>
                   <Ionicons name="shield" size={18} color={ClutchTheme.colors.primaryDark} />
                   <Text style={styles.heroName}>{hero.name}</Text>
                   <Text style={styles.heroStats}>
-                    {hero.wr} • {hero.matches}
+                    {hero.matches ? `${hero.wr} • ${hero.matches}` : hero.wr}
                   </Text>
                 </View>
               ))}
@@ -152,6 +244,14 @@ const styles = StyleSheet.create({
     padding: 16,
     paddingBottom: 36,
   },
+  gameTabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  gameTab: {
+    paddingHorizontal: 10, paddingVertical: 8, borderRadius: ClutchTheme.radius.pill,
+    borderWidth: 1, borderColor: ClutchTheme.colors.cardBorder,
+  },
+  gameTabActive: { backgroundColor: ClutchTheme.colors.primaryLight },
+  gameProfilesCard: { marginBottom: 16 },
+  profileValue: { flexShrink: 1, marginLeft: 12, textAlign: 'right' },
   infoCard: {
     backgroundColor: ClutchTheme.colors.white,
     borderRadius: ClutchTheme.radius.xl,
@@ -194,15 +294,6 @@ const styles = StyleSheet.create({
     fontSize: 22,
     fontWeight: '900',
     color: ClutchTheme.colors.text,
-  },
-  badgeRow: {
-    flexDirection: 'row',
-    marginTop: 2,
-  },
-  verifiedBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
   },
   verifiedText: {
     fontSize: 11,
