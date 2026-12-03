@@ -3,6 +3,12 @@
     "name": "clutch",
     "slug": "clutch",
     "version": "1.0.0",
+    "runtimeVersion": {
+      "policy": "sdkVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/4e984f0c-c271-4664-aa4f-23b28edf118f"
+    },
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "clutch",

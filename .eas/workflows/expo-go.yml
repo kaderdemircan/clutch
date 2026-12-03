@@ -1,0 +1,13 @@
+name: Publish Clutch to Expo Go
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  publish:
+    type: update
+    environment: preview
+    params:
+      channel: expo-go
+      platform: all
