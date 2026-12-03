@@ -6,6 +6,8 @@
 [![Supabase](https://img.shields.io/badge/Backend-Supabase-3ECF8E.svg?style=flat&logo=supabase)](https://supabase.com)
 [![Expo Router](https://img.shields.io/badge/Router-Expo_Router_58-000000.svg?style=flat)](https://docs.expo.dev/router/introduction/)
 
+link: https://expo.dev/accounts/kaderdemircan/projects/clutch/builds/0c757961-ed3f-464c-8ef6-ea487783ffa1
+
 > **"Analyze. Adapt. Dominate."**  
 > A next-generation competitive mobile esports platform designed to help gamers find compatible teammates, build squads, connect with certified coaches, and compete in tournaments based on their exact game, rank, and in-game role.
 
