@@ -42,11 +42,23 @@
       ],
       "expo-secure-store",
       "expo-web-browser",
-      "./plugins/with-mlbb-launcher"
+      "./plugins/with-mlbb-launcher",
+      "expo-image"
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "4e984f0c-c271-4664-aa4f-23b28edf118f"
+      }
+    },
+    "owner": "kaderdemircan"
   }
 }
