@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 
 import { ClutchHeader } from '@/components/clutch/header';
+import { allOptions, filter, FilterBar, gameFilterOptions } from '@/components/clutch/filter-bar';
 import { GAME_DETAILS } from '@/constants/game-details';
 import { useGameSelection } from '@/context/game-selection';
 import { ClutchTheme } from '@/constants/theme';
@@ -18,6 +19,8 @@ interface TournamentItem {
   id: string;
   title: string;
   game: string;
+  minimumRank: string;
+  region: string;
   owner: string;
   fee: string;
   prize: string;
@@ -31,6 +34,8 @@ const MLBB_TOURNAMENTS: TournamentItem[] = [
     id: '1',
     title: 'MLBB Championship S5',
     game: 'Mobile Legends',
+    minimumRank: 'Mythic',
+    region: 'Global',
     owner: 'Clutch Esports',
     fee: 'Free',
     prize: '$1,500 + Trophy',
@@ -42,6 +47,8 @@ const MLBB_TOURNAMENTS: TournamentItem[] = [
     id: '2',
     title: 'Community Brawl Clash',
     game: 'Mobile Legends',
+    minimumRank: 'Any',
+    region: 'Türkiye',
     owner: 'ProArena Global',
     fee: 'Free',
     prize: '5,000 Diamonds',
@@ -53,6 +60,8 @@ const MLBB_TOURNAMENTS: TournamentItem[] = [
     id: '3',
     title: 'Mythic All-Stars Invitational',
     game: 'Mobile Legends',
+    minimumRank: 'Mythic',
+    region: 'Türkiye',
     owner: 'Apex League',
     fee: 'Free',
     prize: '$3,000 Cash Pool',
@@ -66,32 +75,49 @@ const GAME_TOURNAMENTS = {
   mlbb: MLBB_TOURNAMENTS,
   lol: [
     { id: 'lol-cup', title: 'Summoner’s Rift Campus Cup', game: 'League of Legends', owner: 'CLUTCH Demo',
+      minimumRank: 'Any', region: 'EU West',
       fee: 'Free', prize: 'Demo Trophy', rating: 5, slots: '5v5 · 8 Teams', startDate: 'Saturday · 19:00' },
     { id: 'lol-clash', title: 'Rift 5v5 Invitational', game: 'League of Legends', owner: 'CLUTCH Demo',
+      minimumRank: 'Diamond', region: 'Türkiye',
       fee: 'Free', prize: 'Demo Medal', rating: 4, slots: '5v5 · 16 Teams', startDate: 'Sunday · 18:00' },
   ],
   valorant: [
     { id: 'val-cup', title: 'Spike Rush Campus Cup', game: 'Valorant', owner: 'CLUTCH Demo',
+      minimumRank: 'Any', region: 'Europe',
       fee: 'Free', prize: 'Demo Trophy', rating: 5, slots: '5v5 · 8 Teams', startDate: 'Saturday · 20:00' },
     { id: 'val-premier', title: 'Tactical 5v5 Invitational', game: 'Valorant', owner: 'CLUTCH Demo',
+      minimumRank: 'Ascendant', region: 'Türkiye',
       fee: 'Free', prize: 'Demo Medal', rating: 4, slots: '5v5 · 16 Teams', startDate: 'Sunday · 20:30' },
   ],
 } satisfies Record<keyof typeof GAME_DETAILS, TournamentItem[]>;
 
 export default function TournamentsScreen() {
-  const { activeGame } = useGameSelection();
+  const { activeGame: preferredGame } = useGameSelection();
+  const [selectedGame, setSelectedGame] = useState<keyof typeof GAME_DETAILS>();
+  const activeGame = selectedGame ?? preferredGame;
   const game = GAME_DETAILS[activeGame];
-  const filters = [
-    { id: 'game', label: `Game: ${game.short}` },
-    { id: 'rank', label: `Rank: ${game.rank}+` },
-    { id: 'fee', label: 'Entry: Free' },
-    { id: 'region', label: `Region: ${game.region}` },
-  ];
   const [search, setSearch] = useState('');
-  const [activeFilter, setActiveFilter] = useState('game');
+  const [rank, setRank] = useState('');
+  const [fee, setFee] = useState('');
+  const [region, setRegion] = useState('');
+  const tournaments = GAME_TOURNAMENTS[activeGame];
+  const rankOptions = allOptions(tournaments.map((item) => item.minimumRank));
+  const regionOptions = allOptions(tournaments.map((item) => item.region));
+  const selectedRank = rankOptions.some((option) => option.value === rank) ? rank : '';
+  const selectedRegion = regionOptions.some((option) => option.value === region) ? region : '';
+  const filters = [
+    filter('Game', activeGame, gameFilterOptions, setSelectedGame),
+    filter('Rank', selectedRank, rankOptions, setRank),
+    filter('Entry', fee, allOptions(['Free', 'Paid']), setFee),
+    filter('Region', selectedRegion, regionOptions, setRegion),
+  ];
 
-  const filteredTournaments = GAME_TOURNAMENTS[activeGame].filter((t) =>
-    t.title.toLowerCase().includes(search.toLowerCase())
+  const query = search.trim().toLowerCase();
+  const filteredTournaments = tournaments.filter((item) =>
+    (!selectedRank || item.minimumRank === selectedRank) &&
+    (!fee || (item.fee.startsWith('Free') ? 'Free' : 'Paid') === fee) &&
+    (!selectedRegion || item.region === selectedRegion) &&
+    item.title.toLowerCase().includes(query),
   );
 
   const handleJoinTournament = (t: TournamentItem) => {
@@ -122,37 +148,7 @@ export default function TournamentsScreen() {
         onSearchChange={setSearch}
       />
 
-      {/* Filter Row */}
-      <View style={styles.filterSection}>
-        <Text style={styles.filterTitle}>Filters</Text>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filterScroll}>
-          {filters.map((filter) => {
-            const isSelected = activeFilter === filter.id;
-            return (
-              <TouchableOpacity
-                key={filter.id}
-                style={[styles.filterChip, isSelected && styles.filterChipActive]}
-                onPress={() => setActiveFilter(filter.id)}
-                activeOpacity={0.7}>
-                <Text
-                  style={[styles.filterChipText, isSelected && styles.filterChipTextActive]}>
-                  {filter.label}
-                </Text>
-                <Ionicons
-                  name="chevron-down"
-                  size={12}
-                  color={
-                    isSelected ? ClutchTheme.colors.white : ClutchTheme.colors.primaryDark
-                  }
-                />
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
-      </View>
+      <FilterBar filters={filters} />
 
       <ScrollView
         contentContainerStyle={styles.scrollContent}
@@ -160,6 +156,7 @@ export default function TournamentsScreen() {
         <Text style={styles.recommendedTitle}>
           {game.short} Demo Tournaments ({filteredTournaments.length})
         </Text>
+        {!filteredTournaments.length && <Text>No tournaments match your filters.</Text>}
 
         {filteredTournaments.map((item) => (
           <View key={item.id} style={styles.tourneyCard}>
@@ -199,6 +196,14 @@ export default function TournamentsScreen() {
                 <Text style={styles.detailLabel}>Slots Filled</Text>
                 <Text style={styles.detailValue}>{item.slots}</Text>
               </View>
+              <View style={styles.detailItem}>
+                <Text style={styles.detailLabel}>Minimum Rank</Text>
+                <Text style={styles.detailValue}>{item.minimumRank}</Text>
+              </View>
+              <View style={styles.detailItem}>
+                <Text style={styles.detailLabel}>Region</Text>
+                <Text style={styles.detailValue}>{item.region}</Text>
+              </View>
             </View>
 
             <View style={styles.cardFooter}>
@@ -224,49 +229,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: ClutchTheme.colors.background,
-  },
-  filterSection: {
-    backgroundColor: ClutchTheme.colors.card,
-    paddingTop: 8,
-    paddingBottom: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: ClutchTheme.colors.cardBorderLight,
-  },
-  filterTitle: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: ClutchTheme.colors.primaryDark,
-    letterSpacing: 1,
-    marginHorizontal: 16,
-    marginBottom: 8,
-  },
-  filterScroll: {
-    paddingHorizontal: 16,
-    gap: 8,
-  },
-  filterChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: ClutchTheme.colors.white,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: ClutchTheme.radius.pill,
-    borderWidth: 1.5,
-    borderColor: ClutchTheme.colors.cardBorder,
-    gap: 6,
-    ...ClutchTheme.shadows.subtle,
-  },
-  filterChipActive: {
-    backgroundColor: ClutchTheme.colors.primaryDark,
-    borderColor: ClutchTheme.colors.primaryDark,
-  },
-  filterChipText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: ClutchTheme.colors.text,
-  },
-  filterChipTextActive: {
-    color: ClutchTheme.colors.white,
   },
   scrollContent: {
     padding: 16,

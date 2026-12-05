@@ -1,7 +1,8 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import type { Session, User as SupabaseUser } from '@supabase/supabase-js';
 
-import { supabase } from '@/lib/supabase';
+import { saveProfileAvatar } from '@/lib/profile-avatar';
+import { getSupabase, isSupabaseConfigured } from '@/lib/supabase';
 
 export type SupportedGame = 'mlbb' | 'lol' | 'valorant';
 
@@ -141,6 +142,7 @@ interface AuthContextType {
   ) => Promise<{ error: Error | null; needsEmailConfirmation?: boolean }>;
   signOut: () => Promise<void>;
   resetPassword: (email: string) => Promise<{ error: Error | null }>;
+  updateAvatar: (image: ArrayBuffer | null) => Promise<void>;
   login: (email?: string) => void;
   logout: () => void;
 }
@@ -154,13 +156,14 @@ const AuthContext = createContext<AuthContextType>({
   signUp: async () => ({ error: null }),
   signOut: async () => {},
   resetPassword: async () => ({ error: null }),
+  updateAvatar: async () => { throw new Error('Sign in to change your profile photo.'); },
   login: () => {},
   logout: () => {},
 });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(isSupabaseConfigured);
   const [session, setSession] = useState<Session | null>(null);
   const [user, setUser] = useState<AppUser | null>(null);
 
@@ -171,7 +174,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const fallbackName = email ? email.split('@')[0] : 'Player';
 
       // 1. Fetch profile from public.profiles
-      const { data: profile } = await supabase
+      const { data: profile } = await getSupabase()
         .from('profiles')
         .select('*')
         .eq('id', supabaseUser.id)
@@ -191,7 +194,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const displayName =
           (supabaseUser.user_metadata?.display_name as string) || fallbackName;
 
-        await supabase.from('profiles').upsert({
+        await getSupabase().from('profiles').upsert({
           id: supabaseUser.id,
           username,
           display_name: displayName,
@@ -217,6 +220,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Restore session on app launch
   useEffect(() => {
+    if (!isSupabaseConfigured()) return;
+
+    const supabase = getSupabase();
     let isMounted = true;
 
     async function restoreSession() {
@@ -270,7 +276,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Real Email & Password Sign In
   const signIn = async (email: string, password: string): Promise<{ error: Error | null }> => {
     try {
-      const { data, error } = await supabase.auth.signInWithPassword({
+      const { data, error } = await getSupabase().auth.signInWithPassword({
         email: email.trim(),
         password,
       });
@@ -301,7 +307,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const trimmedEmail = email.trim();
       const autoUsername = username?.trim() || trimmedEmail.split('@')[0];
 
-      const { data, error } = await supabase.auth.signUp({
+      const { data, error } = await getSupabase().auth.signUp({
         email: trimmedEmail,
         password,
         options: {
@@ -333,7 +339,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Real Sign Out
   const signOut = async () => {
     try {
-      await supabase.auth.signOut();
+      await getSupabase().auth.signOut();
     } catch (err) {
       console.warn('Supabase signOut error:', err);
     } finally {
@@ -346,7 +352,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Real Password Reset
   const resetPassword = async (email: string): Promise<{ error: Error | null }> => {
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(email.trim());
+      const { error } = await getSupabase().auth.resetPasswordForEmail(email.trim());
       if (error) {
         return { error: new Error(error.message) };
       }
@@ -371,6 +377,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     signOut();
   };
 
+  const updateAvatar = async (image: ArrayBuffer | null) => {
+    const userId = session?.user.id;
+    if (!userId) throw new Error('Sign in to change your profile photo.');
+
+    const avatarUrl = await saveProfileAvatar(userId, image);
+    setUser((previous) => previous?.id === userId ? { ...previous, avatarUrl } : previous);
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -382,6 +396,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         signUp,
         signOut,
         resetPassword,
+        updateAvatar,
         login,
         logout,
       }}>

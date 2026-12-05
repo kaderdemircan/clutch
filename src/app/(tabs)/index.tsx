@@ -85,10 +85,11 @@ export default function HomeScreen() {
         <TouchableOpacity
           style={styles.linkedAccountBar}
           onPress={() => router.push('/connect-game')}
+          disabled={!!profile}
           activeOpacity={0.8}>
           <View style={styles.linkedLeft}>
             <View style={styles.onlineDot} />
-            <View>
+            <View style={styles.linkedInfo}>
               <Text style={styles.linkedTitle}>
                 {demo.title} • <Text style={styles.linkedTag}>{profile?.id ?? details.short}</Text>
               </Text>
@@ -98,10 +99,12 @@ export default function HomeScreen() {
             </View>
           </View>
 
-          <View style={styles.switchGameBtn}>
-            <Text style={styles.switchGameText}>{profile ? 'Switch game' : 'Link game'}</Text>
-            <Ionicons name="refresh" size={14} color={ClutchTheme.colors.primaryDark} />
-          </View>
+          {!profile && (
+            <View style={styles.linkGameBtn}>
+              <Text style={styles.linkGameText}>Link game</Text>
+              <Ionicons name="refresh" size={14} color={ClutchTheme.colors.primaryDark} />
+            </View>
+          )}
         </TouchableOpacity>
 
         {/* Game Banner */}
@@ -260,6 +263,9 @@ const styles = StyleSheet.create({
     gap: 8,
     flex: 1,
   },
+  linkedInfo: {
+    flex: 1,
+  },
   onlineDot: {
     width: 10,
     height: 10,
@@ -280,7 +286,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     marginTop: 1,
   },
-  switchGameBtn: {
+  linkGameBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
@@ -291,7 +297,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: ClutchTheme.colors.cardBorderLight,
   },
-  switchGameText: {
+  linkGameText: {
     fontSize: 11,
     fontWeight: '800',
     color: ClutchTheme.colors.primaryDark,

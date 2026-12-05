@@ -1,5 +1,6 @@
 import { Redirect, Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { PlatformPressable } from 'expo-router/react-navigation';
 import { Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -69,6 +70,12 @@ export default function TabLayout() {
         name="tournaments"
         options={{
           title: 'Tournaments',
+          tabBarButton: (props) => (
+            <PlatformPressable
+              {...props}
+              android_ripple={{ ...props.android_ripple, radius: 32 }}
+            />
+          ),
           tabBarIcon: ({ color, focused }) => (
             <View style={[styles.iconContainer, focused && styles.activeIconContainer]}>
               <Ionicons

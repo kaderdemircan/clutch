@@ -10,7 +10,9 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTeamNotices } from '@/context/team-notices';
+import { AvatarPhoto } from '@/components/clutch/avatar-photo';
 import { ClutchTheme } from '@/constants/theme';
+import { useAuth } from '@/context/auth-context';
 
 interface ClutchHeaderProps {
   title?: string;
@@ -32,6 +34,7 @@ export function ClutchHeader({
   onSearchChange,
 }: ClutchHeaderProps) {
   const unreadCount = useTeamNotices().data?.unread ?? 0;
+  const { user } = useAuth();
   const insets = useSafeAreaInsets();
 
   return (
@@ -52,7 +55,8 @@ export function ClutchHeader({
             onPress={() => router.push('/player-info')}
             activeOpacity={0.8}>
             <View style={styles.avatarCircle}>
-              <Text style={styles.avatarInitial}>K</Text>
+              <Text style={styles.avatarInitial}>{user?.name.charAt(0).toUpperCase() || 'K'}</Text>
+              <AvatarPhoto uri={user?.avatarUrl} />
             </View>
           </TouchableOpacity>
         )}

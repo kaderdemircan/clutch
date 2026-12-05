@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 
 import { ClutchHeader } from '@/components/clutch/header';
+import { AvatarPhoto } from '@/components/clutch/avatar-photo';
 import { linkingStyles } from '@/components/clutch/linking-styles';
 import { GAME_DETAILS } from '@/constants/game-details';
 import { ClutchTheme } from '@/constants/theme';
@@ -61,10 +62,6 @@ export default function PlayerInfoScreen() {
     router.push({ pathname: '/connect-game', params: { game: gameToEdit } });
   const displayName = user?.name ? user.name.charAt(0).toUpperCase() + user.name.slice(1) : 'Kader';
 
-  const handleEditProfile = () => {
-    Alert.alert('Edit Profile', 'Profile customizer will be unlocked in the next update.');
-  };
-
   return (
     <View style={styles.container}>
       <ClutchHeader
@@ -77,58 +74,6 @@ export default function PlayerInfoScreen() {
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}>
-        <View style={[linkingStyles.card, styles.gameProfilesCard]}>
-          <Text style={linkingStyles.title}>Game Profiles</Text>
-          {profiles.length > 0 && (
-            <View style={styles.gameTabs}>
-              {profiles.map(({ game: connectedGame }) => (
-                <TouchableOpacity key={connectedGame} accessibilityRole="button"
-                  accessibilityState={{ selected: selectedGame === connectedGame }} disabled={disconnecting}
-                  onPress={() => void switchGame(connectedGame)}
-                  style={[styles.gameTab, selectedGame === connectedGame && styles.gameTabActive]}>
-                  <Text style={linkingStyles.secondary}>{GAME_PRESETS[connectedGame].title}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          )}
-          {loading ? <ActivityIndicator color={ClutchTheme.colors.primaryDark} /> : profile ? (
-            <>
-              <Text style={linkingStyles.label}>{GAME_PRESETS[profile.game].title}</Text>
-              <Text style={linkingStyles.description}>Manually linked · Game ownership unverified</Text>
-              <Text style={linkingStyles.description}>Self-reported player information · Live API data unavailable</Text>
-              <View style={styles.dataRow}>
-                <Text style={styles.dataLabel}>Player ID</Text>
-                <Text selectable style={[styles.dataValue, styles.profileValue]}>{profile.id}</Text>
-              </View>
-              {profile.role && <Text style={linkingStyles.description}>Preferred role · {profile.role}</Text>}
-              {profile.rank && <Text style={linkingStyles.description}>Rank · {profile.rank}</Text>}
-              <TouchableOpacity accessibilityRole="button" disabled={disconnecting} style={linkingStyles.button} onPress={() => openGameForm(profile.game)}>
-                <Text style={linkingStyles.buttonText}>Edit game profile</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                accessibilityRole="button"
-                disabled={disconnecting}
-                onPress={() => Alert.alert('Disconnect game profile?', 'This removes the saved game profile from CLUTCH.', [
-                  { text: 'Cancel', style: 'cancel' },
-                  { text: 'Disconnect', style: 'destructive', onPress: () => void disconnect(profile.game) },
-                ])}>
-                <Text style={linkingStyles.secondary}>{disconnecting ? 'Disconnecting…' : 'Disconnect profile'}</Text>
-              </TouchableOpacity>
-            </>
-          ) : (
-            <Text style={linkingStyles.description}>
-              {`${demo.title} · No local profile`}
-            </Text>
-          )}
-          {!!disconnectError && <Text accessibilityRole="alert" style={linkingStyles.error}>{disconnectError}</Text>}
-          {!loading && (
-            <TouchableOpacity accessibilityRole="button" disabled={disconnecting}
-              onPress={() => router.push('/connect-game')} style={linkingStyles.button}>
-              <Text style={linkingStyles.buttonText}>Add Game Profile</Text>
-            </TouchableOpacity>
-          )}
-        </View>
-
         {/* Main Information Card */}
         <View style={styles.infoCard}>
           <View style={styles.cardTop}>
@@ -136,6 +81,7 @@ export default function PlayerInfoScreen() {
               <Text style={styles.avatarLargeInitial}>
                 {displayName.charAt(0)}
               </Text>
+              <AvatarPhoto uri={user?.avatarUrl} />
             </View>
             <View style={styles.titleBox}>
               <Text style={styles.brandTitle}>CLUTCH PLAYER · DEMO STATS</Text>
@@ -222,13 +168,69 @@ export default function PlayerInfoScreen() {
               <Text style={styles.viewTeamButtonText}>View team →</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity
-              style={styles.editProfileButton}
-              onPress={handleEditProfile}
-              activeOpacity={0.8}>
-              <Text style={styles.editProfileButtonText}>Edit profile →</Text>
-            </TouchableOpacity>
           </View>
+        </View>
+
+        <View style={[linkingStyles.card, styles.gameProfilesCard]}>
+          <Text style={linkingStyles.title}>Game Profiles</Text>
+          {profiles.length > 0 && (
+            <View style={styles.gameTabs}>
+              {profiles.map(({ game: connectedGame }) => (
+                <TouchableOpacity key={connectedGame} accessibilityRole="button"
+                  accessibilityState={{ selected: selectedGame === connectedGame }} disabled={disconnecting}
+                  onPress={() => void switchGame(connectedGame)}
+                  style={[styles.gameTab, selectedGame === connectedGame && styles.gameTabActive]}>
+                  <Text style={linkingStyles.secondary}>{GAME_PRESETS[connectedGame].title}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          )}
+          {loading ? <ActivityIndicator color={ClutchTheme.colors.primaryDark} /> : profile ? (
+            <>
+              <Text style={linkingStyles.description}>Manually linked · Game ownership unverified</Text>
+              <View style={styles.dataRow}>
+                <Text style={styles.dataLabel}>Player ID</Text>
+                <Text selectable style={[styles.dataValue, styles.profileValue]}>{profile.id}</Text>
+              </View>
+              {profile.role && (
+                <View style={styles.dataRow}>
+                  <Text style={styles.dataLabel}>Preferred role</Text>
+                  <Text style={[styles.dataValue, styles.profileValue]}>{profile.role}</Text>
+                </View>
+              )}
+              {profile.rank && (
+                <View style={styles.dataRow}>
+                  <Text style={styles.dataLabel}>Rank</Text>
+                  <Text style={[styles.dataValue, styles.profileValue]}>{profile.rank}</Text>
+                </View>
+              )}
+              <TouchableOpacity accessibilityRole="button" disabled={disconnecting} style={linkingStyles.button} onPress={() => openGameForm(profile.game)}>
+                <Text style={linkingStyles.buttonText}>Edit game profile</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                accessibilityRole="button"
+                disabled={disconnecting}
+                style={styles.profileAction}
+                onPress={() => Alert.alert('Disconnect game profile?', 'This removes the saved game profile from CLUTCH.', [
+                  { text: 'Cancel', style: 'cancel' },
+                  { text: 'Disconnect', style: 'destructive', onPress: () => void disconnect(profile.game) },
+                ])}>
+                <Text style={linkingStyles.error}>{disconnecting ? 'Disconnecting…' : 'Disconnect profile'}</Text>
+              </TouchableOpacity>
+            </>
+          ) : (
+            <Text style={linkingStyles.description}>
+              {`${demo.title} · No local profile`}
+            </Text>
+          )}
+          {!!disconnectError && <Text accessibilityRole="alert" style={linkingStyles.error}>{disconnectError}</Text>}
+          {!loading && (
+            <TouchableOpacity accessibilityRole="button" disabled={disconnecting}
+              onPress={() => router.push('/connect-game')}
+              style={profile ? [linkingStyles.choice, styles.profileAction] : linkingStyles.button}>
+              <Text style={profile ? linkingStyles.secondary : linkingStyles.buttonText}>Add Game Profile</Text>
+            </TouchableOpacity>
+          )}
         </View>
       </ScrollView>
     </View>
@@ -250,7 +252,8 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: ClutchTheme.colors.cardBorder,
   },
   gameTabActive: { backgroundColor: ClutchTheme.colors.primaryLight },
-  gameProfilesCard: { marginBottom: 16 },
+  gameProfilesCard: { marginTop: 16 },
+  profileAction: { minHeight: 46, alignItems: 'center', justifyContent: 'center' },
   profileValue: { flexShrink: 1, marginLeft: 12, textAlign: 'right' },
   infoCard: {
     backgroundColor: ClutchTheme.colors.white,
@@ -402,17 +405,5 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '800',
     color: ClutchTheme.colors.text,
-  },
-  editProfileButton: {
-    backgroundColor: ClutchTheme.colors.primaryDark,
-    borderRadius: ClutchTheme.radius.pill,
-    paddingVertical: 10,
-    paddingHorizontal: 18,
-    ...ClutchTheme.shadows.subtle,
-  },
-  editProfileButtonText: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: ClutchTheme.colors.white,
   },
 });

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
 import { useAuth } from '@/context/auth-context';
-import { supabase } from '@/lib/supabase';
+import { getSupabase } from '@/lib/supabase';
 
 type Change = { table: string; filter?: string };
 type Result<T> = { key: string; data?: T; error?: string; loading: boolean };
@@ -41,7 +41,7 @@ export function useLiveTeams<T>(key: string, load: (userId: string) => Promise<T
       scheduled = setTimeout(() => { void refresh(); }, 150);
     };
     schedule();
-    const channel = supabase.channel(`mlbb-${channelId}-${requestKey}`);
+    const channel = getSupabase().channel(`mlbb-${channelId}-${requestKey}`);
     for (const { table, filter } of changes) {
       channel.on('postgres_changes', { event: '*', schema: 'public', table, filter: filter?.replace('$user', userId) }, schedule);
     }
@@ -51,7 +51,7 @@ export function useLiveTeams<T>(key: string, load: (userId: string) => Promise<T
       active = false;
       clearTimeout(scheduled);
       appState.remove();
-      void supabase.removeChannel(channel);
+      void getSupabase().removeChannel(channel);
     };
   }, [channelId, changes, enabled, refresh, requestKey, userId]);
 

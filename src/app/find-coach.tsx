@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 
 import { ClutchHeader } from '@/components/clutch/header';
+import { allOptions, filter, FilterBar, gameFilterOptions } from '@/components/clutch/filter-bar';
 import { GAME_DETAILS } from '@/constants/game-details';
 import { useGameSelection } from '@/context/game-selection';
 import { ClutchTheme } from '@/constants/theme';
@@ -19,6 +20,7 @@ interface CoachItem {
   name: string;
   game: string;
   experience: string;
+  rank: string;
   fee: string;
   rating: number;
   specialty: string;
@@ -31,6 +33,7 @@ const MLBB_COACHES: CoachItem[] = [
     name: 'Coach Sarah',
     game: 'MLBB',
     experience: '4 years',
+    rank: 'Mythic',
     fee: 'Free (First session)',
     rating: 5,
     specialty: 'Macro & Rotation • EXP Lane Focus',
@@ -41,6 +44,7 @@ const MLBB_COACHES: CoachItem[] = [
     name: 'Coach Marcus',
     game: 'MLBB',
     experience: '6 years',
+    rank: 'Mythic Immortal',
     fee: '$15 / session',
     rating: 5,
     specialty: 'Jungler Retribution & Fast Farming',
@@ -51,6 +55,7 @@ const MLBB_COACHES: CoachItem[] = [
     name: 'Coach Alex',
     game: 'MLBB',
     experience: '5 years',
+    rank: 'Mythical Glory',
     fee: 'Free',
     rating: 5,
     specialty: 'Draft Pick & Hero Counters',
@@ -61,34 +66,44 @@ const MLBB_COACHES: CoachItem[] = [
 const GAME_COACHES = {
   mlbb: MLBB_COACHES,
   lol: [
-    { id: 'lol-macro', name: 'Coach Mira', game: 'LoL', experience: '4 years', fee: 'Free', rating: 5,
+    { id: 'lol-macro', name: 'Coach Mira', game: 'LoL', experience: '4 years', rank: 'Diamond', fee: 'Free', rating: 5,
       specialty: 'Jungle Pathing & Objective Control', description: 'Demo coaching profile for Rift macro and replay review.' },
-    { id: 'lol-lane', name: 'Coach Atlas', game: 'LoL', experience: '3 years', fee: 'Free', rating: 4,
+    { id: 'lol-lane', name: 'Coach Atlas', game: 'LoL', experience: '3 years', rank: 'Master', fee: 'Free', rating: 4,
       specialty: 'Top Lane & Wave Management', description: 'Demo coaching profile for trading and lane priority.' },
   ],
   valorant: [
-    { id: 'val-aim', name: 'Coach Nova', game: 'Valorant', experience: '4 years', fee: 'Free', rating: 5,
+    { id: 'val-aim', name: 'Coach Nova', game: 'Valorant', experience: '4 years', rank: 'Ascendant', fee: 'Free', rating: 5,
       specialty: 'Duelist Entry & Crosshair Placement', description: 'Demo coaching profile for positioning and first engagements.' },
-    { id: 'val-util', name: 'Coach Echo', game: 'Valorant', experience: '3 years', fee: 'Free', rating: 4,
+    { id: 'val-util', name: 'Coach Echo', game: 'Valorant', experience: '3 years', rank: 'Immortal', fee: 'Free', rating: 4,
       specialty: 'Controller Utility & Retakes', description: 'Demo coaching profile for smoke timing and coordinated utility.' },
   ],
 } satisfies Record<keyof typeof GAME_DETAILS, CoachItem[]>;
 
 export default function FindCoachScreen() {
-  const { activeGame } = useGameSelection();
+  const { activeGame: preferredGame } = useGameSelection();
+  const [selectedGame, setSelectedGame] = useState<keyof typeof GAME_DETAILS>();
+  const activeGame = selectedGame ?? preferredGame;
   const game = GAME_DETAILS[activeGame];
   const [search, setSearch] = useState('');
-  const [activeFilter, setActiveFilter] = useState('game');
+  const [rank, setRank] = useState('');
+  const [fee, setFee] = useState('');
+  const [experience, setExperience] = useState('');
+  const coaches = GAME_COACHES[activeGame];
+  const rankOptions = allOptions(coaches.map((coach) => coach.rank));
+  const selectedRank = rankOptions.some((option) => option.value === rank) ? rank : '';
   const filters = [
-    { id: 'game', label: `Game: ${game.short}` },
-    { id: 'rank', label: `Rank: ${game.rank}` },
-    { id: 'fee', label: 'Fee: Free' },
-    { id: 'exp', label: 'Exp: 3+ yrs' },
+    filter('Game', activeGame, gameFilterOptions, setSelectedGame),
+    filter('Rank', selectedRank, rankOptions, setRank),
+    filter('Fee', fee, allOptions(['Free', 'Paid']), setFee),
+    filter('Experience', experience, allOptions(['3+ years', '5+ years', '6+ years']), setExperience),
   ];
 
-  const filteredCoaches = GAME_COACHES[activeGame].filter((c) =>
-    c.name.toLowerCase().includes(search.toLowerCase()) ||
-    c.specialty.toLowerCase().includes(search.toLowerCase())
+  const query = search.trim().toLowerCase();
+  const filteredCoaches = coaches.filter((coach) =>
+    (!selectedRank || coach.rank === selectedRank) &&
+    (!fee || (coach.fee.startsWith('Free') ? 'Free' : 'Paid') === fee) &&
+    (!experience || Number.parseInt(coach.experience, 10) >= Number.parseInt(experience, 10)) &&
+    [coach.name, coach.specialty].some((value) => value.toLowerCase().includes(query)),
   );
 
   const handleInviteCoach = (coach: CoachItem) => {
@@ -120,37 +135,7 @@ export default function FindCoachScreen() {
         onSearchChange={setSearch}
       />
 
-      {/* Filter Row */}
-      <View style={styles.filterSection}>
-        <Text style={styles.filterTitle}>Filters</Text>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filterScroll}>
-          {filters.map((filter) => {
-            const isSelected = activeFilter === filter.id;
-            return (
-              <TouchableOpacity
-                key={filter.id}
-                style={[styles.filterChip, isSelected && styles.filterChipActive]}
-                onPress={() => setActiveFilter(filter.id)}
-                activeOpacity={0.7}>
-                <Text
-                  style={[styles.filterChipText, isSelected && styles.filterChipTextActive]}>
-                  {filter.label}
-                </Text>
-                <Ionicons
-                  name="chevron-down"
-                  size={12}
-                  color={
-                    isSelected ? ClutchTheme.colors.white : ClutchTheme.colors.primaryDark
-                  }
-                />
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
-      </View>
+      <FilterBar filters={filters} />
 
       <ScrollView
         contentContainerStyle={styles.scrollContent}
@@ -158,6 +143,7 @@ export default function FindCoachScreen() {
         <Text style={styles.recommendedTitle}>
           {game.short} Demo Coaches ({filteredCoaches.length})
         </Text>
+        {!filteredCoaches.length && <Text>No coaches match your filters.</Text>}
 
         {filteredCoaches.map((coach) => (
           <View key={coach.id} style={styles.coachCard}>
@@ -177,6 +163,10 @@ export default function FindCoachScreen() {
             </View>
 
             <View style={styles.infoBox}>
+              <View style={styles.infoRow}>
+                <Text style={styles.infoLabel}>Rank:</Text>
+                <Text style={styles.infoValue}>{coach.rank}</Text>
+              </View>
               <View style={styles.infoRow}>
                 <Text style={styles.infoLabel}>Experience:</Text>
                 <Text style={styles.infoValue}>{coach.experience}</Text>
@@ -214,49 +204,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: ClutchTheme.colors.background,
-  },
-  filterSection: {
-    backgroundColor: ClutchTheme.colors.card,
-    paddingTop: 8,
-    paddingBottom: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: ClutchTheme.colors.cardBorderLight,
-  },
-  filterTitle: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: ClutchTheme.colors.primaryDark,
-    letterSpacing: 1,
-    marginHorizontal: 16,
-    marginBottom: 8,
-  },
-  filterScroll: {
-    paddingHorizontal: 16,
-    gap: 8,
-  },
-  filterChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: ClutchTheme.colors.white,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: ClutchTheme.radius.pill,
-    borderWidth: 1.5,
-    borderColor: ClutchTheme.colors.cardBorder,
-    gap: 6,
-    ...ClutchTheme.shadows.subtle,
-  },
-  filterChipActive: {
-    backgroundColor: ClutchTheme.colors.primaryDark,
-    borderColor: ClutchTheme.colors.primaryDark,
-  },
-  filterChipText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: ClutchTheme.colors.text,
-  },
-  filterChipTextActive: {
-    color: ClutchTheme.colors.white,
   },
   scrollContent: {
     padding: 16,

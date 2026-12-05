@@ -49,7 +49,15 @@
       "expo-secure-store",
       "expo-web-browser",
       "./plugins/with-mlbb-launcher",
-      "expo-image"
+      "expo-image",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow CLUTCH to select your profile photo.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

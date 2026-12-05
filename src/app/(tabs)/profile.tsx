@@ -9,6 +9,8 @@ import {
 } from 'react-native';
 
 import { ClutchHeader } from '@/components/clutch/header';
+import { AvatarPhoto } from '@/components/clutch/avatar-photo';
+import { ProfilePhotoEditor } from '@/components/clutch/profile-photo-editor';
 import { ClutchTheme } from '@/constants/theme';
 import { GAME_PRESETS, useAuth } from '@/context/auth-context';
 import { useGameSelection } from '@/context/game-selection';
@@ -61,9 +63,9 @@ export default function ProfileScreen() {
     {
       id: 'payments',
       title: 'Payments & Subscriptions',
-      subtitle: 'Tournament prize receipts & coach fees',
+      subtitle: 'Billing availability',
       icon: 'card-outline',
-      onPress: () => router.push('/settings'),
+      onPress: () => router.push('/payments'),
     },
     {
       id: 'settings',
@@ -91,18 +93,18 @@ export default function ProfileScreen() {
               <Text style={styles.avatarLargeInitial}>
                 {displayName.charAt(0)}
               </Text>
+              <AvatarPhoto uri={user?.avatarUrl} />
+              <ProfilePhotoEditor />
             </View>
             <View style={styles.playerInfoBox}>
-              <View style={styles.nameRow}>
-                <Text style={styles.playerName}>{displayName}</Text>
-                <View style={styles.rankBadge}>
-                  <Text style={styles.rankBadgeText}>{demo.defaultRank.toUpperCase()}</Text>
-                </View>
-              </View>
+              <Text style={styles.playerName}>{displayName}</Text>
               <Text style={styles.gameDetailText}>
                 {demo.title} • Demo stats
               </Text>
               <Text style={styles.teamBadgeText}>{profile ? `ID: ${profile.id}${profile.role ? ` · ${profile.role}` : ''}` : 'Player ID not linked'}</Text>
+              <View style={styles.rankBadge}>
+                <Text style={styles.rankBadgeText}>{demo.defaultRank.toUpperCase()}</Text>
+              </View>
             </View>
           </View>
 
@@ -239,18 +241,15 @@ const styles = StyleSheet.create({
   playerInfoBox: {
     flex: 1,
   },
-  nameRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 4,
-  },
   playerName: {
+    marginBottom: 4,
     fontSize: 20,
     fontWeight: '800',
     color: ClutchTheme.colors.text,
   },
   rankBadge: {
+    alignSelf: 'flex-start',
+    marginTop: 6,
     backgroundColor: ClutchTheme.colors.primaryLight,
     paddingHorizontal: 8,
     paddingVertical: 2,

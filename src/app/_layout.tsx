@@ -53,6 +53,7 @@ function RouteProtection() {
       <Stack.Screen name="my-team" options={{ headerShown: false }} />
       <Stack.Screen name="notifications" options={{ headerShown: false }} />
       <Stack.Screen name="settings" options={{ headerShown: false }} />
+      <Stack.Screen name="payments" />
       <Stack.Screen name="player-info" options={{ headerShown: false }} />
     </Stack>
   );

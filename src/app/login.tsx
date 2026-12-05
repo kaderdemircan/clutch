@@ -1,10 +1,12 @@
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { useState } from 'react';
+import { type ComponentRef, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Keyboard,
   KeyboardAvoidingView,
+  type LayoutChangeEvent,
   Platform,
   ScrollView,
   StyleSheet,
@@ -21,12 +23,32 @@ import { useAuth } from '@/context/auth-context';
 export default function LoginScreen() {
   const insets = useSafeAreaInsets();
   const { signIn, signUp, resetPassword } = useAuth();
+  const scrollViewRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const scrollOffset = useRef(0);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [username, setUsername] = useState('');
   const [isRegister, setIsRegister] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Android can focus the input before the keyboard reduces the scroll viewport.
+  const keepFocusedFieldVisible = (event: LayoutChangeEvent) => {
+    const scrollView = scrollViewRef.current;
+    const focusedInput = TextInput.State.currentlyFocusedInput();
+    const content = scrollView?.getInnerViewRef();
+    if (!Keyboard.isVisible() || !scrollView || !focusedInput || !content) return;
+
+    const viewportHeight = event.nativeEvent.layout.height;
+    focusedInput.measureLayout(content, (_x, y, _width, height) => {
+      if (TextInput.State.currentlyFocusedInput() !== focusedInput || !Keyboard.isVisible()) return;
+
+      const offset = y + height + 16 - viewportHeight;
+      if (offset > scrollOffset.current) {
+        scrollView.scrollTo({ y: offset, animated: true });
+      }
+    });
+  };
 
   // Validate email format
   const isValidEmail = (str: string) => {
@@ -184,7 +206,7 @@ export default function LoginScreen() {
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === 'android' ? 'padding' : undefined}
       style={styles.container}>
       <View style={[styles.innerContainer, { paddingTop: insets.top + 20 }]}>
         {/* Background Star Ornaments */}
@@ -196,7 +218,13 @@ export default function LoginScreen() {
         </View>
 
         <ScrollView
+          ref={scrollViewRef}
+          automaticallyAdjustKeyboardInsets
           contentContainerStyle={styles.scrollContent}
+          onLayout={Platform.OS === 'android' ? keepFocusedFieldVisible : undefined}
+          onScroll={Platform.OS === 'android' ? (event) => {
+            scrollOffset.current = event.nativeEvent.contentOffset.y;
+          } : undefined}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}>
           {/* Brand Header */}

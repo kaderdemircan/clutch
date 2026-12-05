@@ -19,7 +19,6 @@ import { isSupportedGame, type SupportedGame } from '../../supabase/functions/_s
 interface GameOption {
   id: SupportedGame;
   title: string;
-  badge: string;
   subtitle: string;
   icon: keyof typeof Ionicons.glyphMap;
 }
@@ -28,21 +27,18 @@ const GAMES: GameOption[] = [
   {
     id: 'mlbb',
     title: 'Mobile Legends: Bang Bang',
-    badge: 'MLBB',
     subtitle: 'Player ID (Server ID)',
     icon: 'shield-half',
   },
   {
     id: 'lol',
     title: 'League of Legends',
-    badge: 'LoL',
     subtitle: 'Riot ID / GameName#Tag',
     icon: 'trophy',
   },
   {
     id: 'valorant',
     title: 'Valorant',
-    badge: 'VALO',
     subtitle: 'Riot ID / GameName#Tag',
     icon: 'locate',
   },
@@ -140,12 +136,7 @@ export default function ConnectGameScreen() {
                     </View>
 
                     <View style={styles.gameInfo}>
-                      <View style={styles.gameTitleRow}>
-                        <Text style={styles.gameCardTitle}>{game.title}</Text>
-                        <View style={styles.gameBadge}>
-                          <Text style={styles.gameBadgeText}>{game.badge}</Text>
-                        </View>
-                      </View>
+                      <Text style={styles.gameCardTitle}>{game.title}</Text>
                       <Text style={styles.gameCardSubtitle}>{game.subtitle}</Text>
                     </View>
 
@@ -309,27 +300,11 @@ const styles = StyleSheet.create({
   gameInfo: {
     flex: 1,
   },
-  gameTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 4,
-  },
   gameCardTitle: {
+    marginBottom: 4,
     fontSize: 15,
     fontWeight: '800',
     color: ClutchTheme.colors.text,
-  },
-  gameBadge: {
-    backgroundColor: ClutchTheme.colors.primaryDark,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
-  },
-  gameBadgeText: {
-    color: ClutchTheme.colors.white,
-    fontSize: 9,
-    fontWeight: '900',
   },
   gameCardSubtitle: {
     fontSize: 12,

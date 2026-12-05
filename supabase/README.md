@@ -84,6 +84,10 @@ The reusable client is initialized in:
 - Includes `isSupabaseConfigured()` helper to gracefully fall back to mock/demo data when credentials are not yet configured.
 - Full TypeScript types are available in `src/types/database.ts`.
 
+## Profile photo storage
+
+Apply [migration 010](./migrations/010_profile_avatars.sql) to the existing Supabase project. If the project was initialized in the SQL Editor, run this file there. The bucket is private. Authenticated users can read, upload, and remove files only in their own avatar folder.
+
 ## Real MLBB team demonstration
 
 ### Supabase setup

@@ -1,6 +1,6 @@
 import { FunctionsHttpError } from '@supabase/supabase-js';
 
-import { supabase } from '@/lib/supabase';
+import { getSupabase } from '@/lib/supabase';
 import { isSupportedGame, type GameDraft, type SupportedGame } from '../../supabase/functions/_shared/game-draft';
 
 export type GameProfile = {
@@ -25,7 +25,7 @@ export class GameLinkError extends Error {
 }
 
 export async function requestGameProfile(body: Request) {
-  const { data, error } = await supabase.functions.invoke<{
+  const { data, error } = await getSupabase().functions.invoke<{
     challengeId?: string;
     retryAfter?: number;
     ok?: boolean;
@@ -48,7 +48,7 @@ export async function sendGameCode(game: SupportedGame, draft: GameDraft) {
 }
 
 export async function loadGameProfiles(userId: string): Promise<GameProfile[]> {
-  const { data, error } = await supabase.from('game_accounts')
+  const { data, error } = await getSupabase().from('game_accounts')
     .select('game, game_tag, game_email, rank, player_id, server_id, tagline, region, preferred_role, preferred_agent, email_verified_at, connected_at, last_synced_at, data_source')
     .eq('user_id', userId)
     .not('email_verified_at', 'is', null)

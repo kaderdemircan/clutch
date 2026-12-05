@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 
 import { ClutchHeader } from '@/components/clutch/header';
+import { filter, FilterBar } from '@/components/clutch/filter-bar';
 import { useTeamNotices } from '@/context/team-notices';
 import { useTeamMutation } from '@/components/clutch/team-ui';
 import { markNoticesRead, type Notice } from '@/lib/mlbb-teams';
@@ -24,11 +25,11 @@ function category(item: Notice) {
 }
 
 const CATEGORIES = [
-  { id: 'all', label: 'All' },
-  { id: 'team', label: 'Team' },
-  { id: 'coach', label: 'Coach' },
-  { id: 'invite', label: 'Invite' },
-  { id: 'other', label: 'Other' },
+  { value: 'all', label: 'All' },
+  { value: 'team', label: 'Team' },
+  { value: 'coach', label: 'Coach' },
+  { value: 'invite', label: 'Invite' },
+  { value: 'other', label: 'Other' },
 ];
 
 export default function NotificationsScreen() {
@@ -58,30 +59,7 @@ export default function NotificationsScreen() {
         showSearch={false}
       />
 
-      {/* Filter Chips */}
-      <View style={styles.filterSection}>
-        <Text style={styles.filterTitle}>Filters</Text>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filterScroll}>
-          {CATEGORIES.map((tab) => {
-            const isSelected = activeTab === tab.id;
-            return (
-              <TouchableOpacity
-                key={tab.id}
-                style={[styles.filterChip, isSelected && styles.filterChipActive]}
-                onPress={() => setActiveTab(tab.id)}
-                activeOpacity={0.7}>
-                <Text
-                  style={[styles.filterChipText, isSelected && styles.filterChipTextActive]}>
-                  {tab.label}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
-      </View>
+      <FilterBar filters={[filter('Type', activeTab, CATEGORIES, setActiveTab)]} />
 
       <ScrollView
         contentContainerStyle={styles.scrollContent}
@@ -139,46 +117,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: ClutchTheme.colors.background,
-  },
-  filterSection: {
-    backgroundColor: ClutchTheme.colors.card,
-    paddingTop: 8,
-    paddingBottom: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: ClutchTheme.colors.cardBorderLight,
-  },
-  filterTitle: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: ClutchTheme.colors.primaryDark,
-    letterSpacing: 1,
-    marginHorizontal: 16,
-    marginBottom: 8,
-  },
-  filterScroll: {
-    paddingHorizontal: 16,
-    gap: 8,
-  },
-  filterChip: {
-    backgroundColor: ClutchTheme.colors.white,
-    paddingHorizontal: 16,
-    paddingVertical: 7,
-    borderRadius: ClutchTheme.radius.pill,
-    borderWidth: 1.5,
-    borderColor: ClutchTheme.colors.cardBorder,
-    ...ClutchTheme.shadows.subtle,
-  },
-  filterChipActive: {
-    backgroundColor: ClutchTheme.colors.primaryDark,
-    borderColor: ClutchTheme.colors.primaryDark,
-  },
-  filterChipText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: ClutchTheme.colors.text,
-  },
-  filterChipTextActive: {
-    color: ClutchTheme.colors.white,
   },
   scrollContent: {
     padding: 16,

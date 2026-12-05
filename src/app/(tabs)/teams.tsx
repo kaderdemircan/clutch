@@ -13,6 +13,7 @@ import {
 
 import { linkingStyles } from '@/components/clutch/linking-styles';
 import { ClutchHeader } from '@/components/clutch/header';
+import { allOptions, filter, FilterBar, gameFilterOptions } from '@/components/clutch/filter-bar';
 import { GAME_DETAILS } from '@/constants/game-details';
 import { useGameSelection } from '@/context/game-selection';
 import { useLiveTeams } from '@/hooks/use-live-teams';
@@ -29,6 +30,7 @@ interface TeamItem {
   description: string;
   tag: string;
   minimumRank?: string | null;
+  minimumAge?: number;
 }
 
 const changes = [
@@ -39,39 +41,46 @@ const changes = [
 const GAME_TEAMS: Record<keyof typeof GAME_DETAILS, TeamItem[]> = {
   mlbb: [],
   lol: [
-    { id: 'lol-rift', name: 'RIFT SENTINELS', game: 'LoL', members: '4/5', essentialRole: 'Jungle', rating: 5,
+    { id: 'lol-rift', name: 'RIFT SENTINELS', game: 'LoL', members: '4/5', essentialRole: 'Jungle', rating: 5, minimumRank: 'Diamond', minimumAge: 18,
       description: 'Campus team practicing map control and objective setups.', tag: 'Competitive' },
-    { id: 'lol-bot', name: 'BARON BRIGADE', game: 'LoL', members: '3/5', essentialRole: 'Bot / ADC, Support', rating: 4,
+    { id: 'lol-bot', name: 'BARON BRIGADE', game: 'LoL', members: '3/5', essentialRole: 'Bot / ADC, Support', rating: 4, minimumRank: 'Gold',
       description: 'Looking for a bot-lane duo for weekly scrims.', tag: 'New Squad' },
   ],
   valorant: [
-    { id: 'val-guard', name: 'SPIKE GUARD', game: 'Valorant', members: '4/5', essentialRole: 'Controller', rating: 5,
+    { id: 'val-guard', name: 'SPIKE GUARD', game: 'Valorant', members: '4/5', essentialRole: 'Controller', rating: 5, minimumRank: 'Ascendant', minimumAge: 18,
       description: 'Team practicing site executes and coordinated retakes.', tag: 'Competitive' },
-    { id: 'val-retake', name: 'RETAKE CREW', game: 'Valorant', members: '3/5', essentialRole: 'Initiator, Sentinel', rating: 4,
+    { id: 'val-retake', name: 'RETAKE CREW', game: 'Valorant', members: '3/5', essentialRole: 'Initiator, Sentinel', rating: 4, minimumRank: 'Platinum',
       description: 'Looking for players who can gather intel and hold sites.', tag: 'New Squad' },
   ],
 };
 
 export default function TeamsScreen() {
-  const { activeGame } = useGameSelection();
+  const { activeGame: preferredGame } = useGameSelection();
+  const [selectedGame, setSelectedGame] = useState<keyof typeof GAME_DETAILS>();
+  const activeGame = selectedGame ?? preferredGame;
   const game = GAME_DETAILS[activeGame];
   const real = activeGame === 'mlbb';
   const liveTeams = useLiveTeams('discovery', browseMlbbTeams, changes, real);
   const [search, setSearch] = useState('');
-  const [openOnly, setOpenOnly] = useState(false);
-  const [activeFilter, setActiveFilter] = useState<string>('game');
-  const [selectedRole, setSelectedRole] = useState<{ game: string; role: string }>();
-  const role = selectedRole?.game === activeGame ? selectedRole.role : '';
+  const [recruitment, setRecruitment] = useState('');
+  const [selectedRole, setSelectedRole] = useState('');
+  const [rank, setRank] = useState('');
+  const [age, setAge] = useState('');
+  const role = game.roles.includes(selectedRole) ? selectedRole : '';
+  const rankOptions = allOptions(GAME_TEAMS[activeGame].flatMap((team) => team.minimumRank ? [team.minimumRank] : []));
+  const selectedRank = rankOptions.some((option) => option.value === rank) ? rank : '';
   const filters = [
-    { id: 'game', label: `Game: ${game.short}` },
-    real ? { id: 'recruiting', label: openOnly ? 'Recruiting only' : 'All teams' } : { id: 'rank', label: `Rank: ${game.rank}` },
-    { id: 'role', label: `Role: ${role || 'All'}` },
-    ...(real ? [] : [{ id: 'age', label: 'Age: 18+' }]),
+    filter('Game', activeGame, gameFilterOptions, setSelectedGame),
+    real
+      ? filter('Recruitment', recruitment, allOptions(['Recruiting only']), setRecruitment)
+      : filter('Rank', selectedRank, rankOptions, setRank),
+    filter('Role', role, allOptions(game.roles), setSelectedRole),
+    ...(real ? [] : [filter('Age', age, allOptions(['18+', 'No minimum']), setAge)]),
   ];
 
   const query = search.trim().toLowerCase();
   const realTeams: TeamItem[] = (liveTeams.data ?? [])
-    .filter((team) => !openOnly || (team.is_recruiting && (team.team_members[0]?.count ?? 0) < team.max_members))
+    .filter((team) => !recruitment || (team.is_recruiting && (team.team_members[0]?.count ?? 0) < team.max_members))
     .map((team) => ({
       id: team.id, name: team.name, game: 'MLBB',
       members: `${team.team_members[0]?.count ?? 0}/${team.max_members}`,
@@ -80,7 +89,9 @@ export default function TeamsScreen() {
       minimumRank: team.minimum_rank,
     }));
   const filteredTeams = (real ? realTeams : GAME_TEAMS[activeGame]).filter((team) =>
-    (!role || team.essentialRole === 'Any role' || team.essentialRole.toLowerCase().includes(role.toLowerCase())) &&
+    (!role || team.essentialRole === 'Any role' || team.essentialRole.split(', ').includes(role)) &&
+    (real || ((!selectedRank || team.minimumRank === selectedRank) &&
+      (!age || (team.minimumAge ? `${team.minimumAge}+` : 'No minimum') === age))) &&
     [team.name, team.essentialRole, team.description].some((value) => value.toLowerCase().includes(query)),
   );
 
@@ -113,37 +124,7 @@ export default function TeamsScreen() {
         onSearchChange={setSearch}
       />
 
-      {/* Filter Row */}
-      <View style={styles.filterSection}>
-        <Text style={styles.filterTitle}>Filters</Text>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filterScroll}>
-          {filters.map((filter) => {
-            const isSelected = activeFilter === filter.id;
-            return (
-              <TouchableOpacity
-                key={filter.id}
-                style={[styles.filterChip, isSelected && styles.filterChipActive]}
-                onPress={() => { setActiveFilter(filter.id); if (filter.id === 'recruiting') setOpenOnly((previous) => !previous); }}
-                activeOpacity={0.7}>
-                <Text
-                  style={[styles.filterChipText, isSelected && styles.filterChipTextActive]}>
-                  {filter.label}
-                </Text>
-                <Ionicons
-                  name="chevron-down"
-                  size={12}
-                  color={
-                    isSelected ? ClutchTheme.colors.white : ClutchTheme.colors.primaryDark
-                  }
-                />
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
-      </View>
+      <FilterBar filters={filters} />
 
       <ScrollView
         contentContainerStyle={styles.scrollContent}
@@ -156,24 +137,8 @@ export default function TeamsScreen() {
           </TouchableOpacity>
         </View>
 
-        {real && liveTeams.userId && (
-          <TouchableOpacity style={styles.joinButton} onPress={() => router.push('/create-team')}>
-            <Text style={styles.joinButtonText}>Create Team</Text>
-          </TouchableOpacity>
-        )}
         {real && !liveTeams.userId && <Text>Sign in to CLUTCH to find MLBB teams.</Text>}
         {real && !!liveTeams.error && <Text accessibilityRole="alert" style={linkingStyles.error}>{liveTeams.error}</Text>}
-        {activeFilter === 'role' && (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={linkingStyles.choiceRow}>
-            {['', ...game.roles].map((item) => (
-              <TouchableOpacity key={item || 'all'} accessibilityRole="button" accessibilityState={{ selected: role === item }}
-                style={[linkingStyles.choice, role === item && linkingStyles.choiceActive]}
-                onPress={() => setSelectedRole({ game: activeGame, role: item })}>
-                <Text style={linkingStyles.secondary}>{item || 'All roles'}</Text>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
-        )}
         {filteredTeams.length === 0 && (!real || (liveTeams.userId && !liveTeams.loading && !liveTeams.error)) &&
           <Text>{real ? 'No MLBB teams match your filters.' : 'No demo teams match your filters.'}</Text>}
         {filteredTeams.map((team) => (
@@ -198,17 +163,25 @@ export default function TeamsScreen() {
             </View>
 
             <View style={styles.infoBox}>
-              <View style={styles.infoRow}>
-                <Text style={styles.infoLabel}>Game:</Text>
-                <Text style={styles.infoValue}>{team.game}</Text>
-              </View>
-              <View style={styles.infoRow}>
-                <Text style={styles.infoLabel}>Essential Role:</Text>
+              <Text style={styles.infoLabel}>
+                Game: <Text style={styles.infoValue}>{team.game}</Text>
+              </Text>
+              {(real || team.minimumRank) && (
+                <Text style={styles.infoLabel}>
+                  Minimum rank: <Text style={styles.infoValue}>{team.minimumRank || 'Any'}</Text>
+                </Text>
+              )}
+              {!real && (
+                <Text style={styles.infoLabel}>
+                  Age: <Text style={styles.infoValue}>{team.minimumAge ? `${team.minimumAge}+` : 'No minimum'}</Text>
+                </Text>
+              )}
+              <View style={styles.roleSection}>
+                <Text style={styles.infoLabel}>Essential Roles:</Text>
                 <View style={styles.roleBadge}>
                   <Text style={styles.roleBadgeText}>{team.essentialRole}</Text>
                 </View>
               </View>
-              {real && <Text style={styles.infoValue}>Minimum rank: {team.minimumRank || 'Any'}</Text>}
             </View>
 
             <Text style={styles.descriptionText} numberOfLines={2}>
@@ -226,6 +199,13 @@ export default function TeamsScreen() {
             </View>
           </View>
         ))}
+        {real && liveTeams.userId && (
+          <TouchableOpacity
+            style={[styles.joinButton, styles.createTeamButton]}
+            onPress={() => router.push('/create-team')}>
+            <Text style={styles.joinButtonText}>Create Team</Text>
+          </TouchableOpacity>
+        )}
       </ScrollView>
     </View>
   );
@@ -235,49 +215,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: ClutchTheme.colors.background,
-  },
-  filterSection: {
-    backgroundColor: ClutchTheme.colors.card,
-    paddingTop: 8,
-    paddingBottom: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: ClutchTheme.colors.cardBorderLight,
-  },
-  filterTitle: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: ClutchTheme.colors.primaryDark,
-    letterSpacing: 1,
-    marginHorizontal: 16,
-    marginBottom: 8,
-  },
-  filterScroll: {
-    paddingHorizontal: 16,
-    gap: 8,
-  },
-  filterChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: ClutchTheme.colors.white,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: ClutchTheme.radius.pill,
-    borderWidth: 1.5,
-    borderColor: ClutchTheme.colors.cardBorder,
-    gap: 6,
-    ...ClutchTheme.shadows.subtle,
-  },
-  filterChipActive: {
-    backgroundColor: ClutchTheme.colors.primaryDark,
-    borderColor: ClutchTheme.colors.primaryDark,
-  },
-  filterChipText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: ClutchTheme.colors.text,
-  },
-  filterChipTextActive: {
-    color: ClutchTheme.colors.white,
   },
   scrollContent: {
     padding: 16,
@@ -366,11 +303,6 @@ const styles = StyleSheet.create({
     gap: 6,
     marginBottom: 10,
   },
-  infoRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
   infoLabel: {
     fontSize: 13,
     color: ClutchTheme.colors.textSecondary,
@@ -381,16 +313,22 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: ClutchTheme.colors.text,
   },
+  roleSection: {
+    gap: 4,
+  },
   roleBadge: {
+    alignSelf: 'flex-start',
+    maxWidth: '100%',
     backgroundColor: ClutchTheme.colors.primaryLight,
     borderWidth: 1,
     borderColor: ClutchTheme.colors.cardBorder,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
     borderRadius: 6,
   },
   roleBadgeText: {
     fontSize: 11,
+    lineHeight: 16,
     fontWeight: '800',
     color: ClutchTheme.colors.primaryDark,
   },
@@ -418,5 +356,9 @@ const styles = StyleSheet.create({
     color: ClutchTheme.colors.white,
     fontSize: 13,
     fontWeight: '800',
+  },
+  createTeamButton: {
+    justifyContent: 'center',
+    marginTop: 8,
   },
 });
