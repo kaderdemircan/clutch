@@ -1,5 +1,12 @@
 {
   "build": {
+    "play-test": {
+      "distribution": "store",
+      "environment": "preview",
+      "android": {
+        "buildType": "app-bundle"
+      }
+    },
     "preview": {
       "distribution": "internal",
       "environment": "preview",
