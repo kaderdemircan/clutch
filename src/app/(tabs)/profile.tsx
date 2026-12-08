@@ -10,6 +10,7 @@ import {
 
 import { ClutchHeader } from '@/components/clutch/header';
 import { AvatarPhoto } from '@/components/clutch/avatar-photo';
+import { CoachProfileEditor } from '@/components/clutch/coach-profile-editor';
 import { ProfilePhotoEditor } from '@/components/clutch/profile-photo-editor';
 import { ClutchTheme } from '@/constants/theme';
 import { GAME_PRESETS, useAuth } from '@/context/auth-context';
@@ -17,7 +18,7 @@ import { useGameSelection } from '@/context/game-selection';
 import { GAME_DETAILS } from '@/constants/game-details';
 
 export default function ProfileScreen() {
-  const { user } = useAuth();
+  const { user, session } = useAuth();
   const { profiles, activeGame } = useGameSelection();
   const displayName = user?.name ? user.name.charAt(0).toUpperCase() + user.name.slice(1) : 'Kader';
   const demo = GAME_PRESETS[activeGame];
@@ -84,6 +85,7 @@ export default function ProfileScreen() {
       />
 
       <ScrollView
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}>
         {/* Player ID Card */}
@@ -160,6 +162,8 @@ export default function ProfileScreen() {
             </TouchableOpacity>
           </View>
         </View>
+
+        {session && <CoachProfileEditor key={session.user.id} userId={session.user.id} activeGame={activeGame} />}
 
         {/* Menu Options */}
         <Text style={styles.menuTitle}>Account & Services</Text>

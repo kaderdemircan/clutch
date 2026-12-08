@@ -9,7 +9,7 @@ export type SupportedGame = 'mlbb' | 'lol' | 'valorant';
 
 export type TeamRole = 'owner' | 'captain' | 'member' | 'substitute';
 export type ApplicationStatus = 'pending' | 'accepted' | 'rejected' | 'cancelled';
-export type BookingStatus = 'pending' | 'confirmed' | 'completed' | 'cancelled';
+export type BookingStatus = 'pending' | 'confirmed' | 'completed' | 'cancelled' | 'rejected';
 export type TournamentStatus = 'upcoming' | 'registration_open' | 'in_progress' | 'completed' | 'cancelled';
 export type RegistrationStatus = 'registered' | 'checked_in' | 'eliminated' | 'withdrawn';
 export type NotificationType =
@@ -116,6 +116,8 @@ export interface CoachRow {
   id: string;
   user_id: string;
   game: SupportedGame;
+  rank: string | null;
+  experience_years: number | null;
   specialty: string | null;
   hourly_rate: number | null;
   currency: string;
@@ -123,6 +125,7 @@ export interface CoachRow {
   rating: number;
   total_sessions: number;
   is_available: boolean;
+  published_at: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -272,6 +275,8 @@ export interface CoachInsert {
   id?: string;
   user_id: string;
   game: SupportedGame;
+  rank?: string | null;
+  experience_years?: number | null;
   specialty?: string | null;
   hourly_rate?: number | null;
   currency?: string;
@@ -279,6 +284,7 @@ export interface CoachInsert {
   rating?: number;
   total_sessions?: number;
   is_available?: boolean;
+  published_at?: string | null;
   created_at?: string;
   updated_at?: string;
 }
@@ -415,7 +421,30 @@ export interface Database {
       };
     };
     Views: Record<string, never>;
-    Functions: Record<string, never>;
+    Functions: {
+      save_coach_profile: {
+        Args: {
+          p_game: SupportedGame;
+          p_specialty: string | null;
+          p_experience_years: number | null;
+          p_bio: string | null;
+          p_publish?: boolean;
+        };
+        Returns: CoachRow;
+      };
+      pause_coach_bookings: {
+        Args: { p_game: SupportedGame };
+        Returns: CoachRow;
+      };
+      request_coach_booking: {
+        Args: { p_coach_id: string; p_scheduled_at: string; p_notes?: string | null };
+        Returns: CoachBookingRow;
+      };
+      respond_to_coach_booking: {
+        Args: { p_booking_id: string; p_action: 'confirm' | 'reject' | 'cancel' };
+        Returns: CoachBookingRow;
+      };
+    };
     Enums: {
       supported_game: SupportedGame;
       team_role: TeamRole;

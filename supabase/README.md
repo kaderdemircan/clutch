@@ -99,17 +99,28 @@ Apply [migration 010](./migrations/010_profile_avatars.sql) to the existing Supa
 
 ### Android preview APK
 
-The preview profile uses internal distribution and produces an APK with the JavaScript bundle included. The app needs internet access to Supabase on both phones.
+The `preview` profile uses internal distribution and produces a standalone Android APK. The app needs internet access to Supabase.
 
 1. Log in with `npx eas-cli@latest login`. If the repository has no linked EAS project yet, run `npx eas-cli@latest init` and select the intended Expo account and project.
-2. After the preview variables are set, build with `npx eas-cli@latest build --platform android --profile preview`. Use the repository's existing Android signing credentials if you have them, or let EAS generate internal-build credentials at the prompt.
-3. Open the build's install link on both Android phones, download the APK, and allow installation from that source if Android asks. Alternatively, after downloading the APK, run `adb install -r clutch-preview.apk` with each phone connected and USB debugging enabled.
+2. In the EAS **Preview** environment, confirm that `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` both belong to the designated Supabase friend-test project. Confirm that project has the coaching migrations below. Build with `npx eas-cli@latest build --platform android --profile preview` using the existing Android signing credentials.
+3. Once the build finishes, verify that its APK downloads without an Expo session. Put the build's install link in the repository README. Open it on an Android phone, install the APK, sign in, and check the coaching flow. Alternatively, run `adb install -r clutch-preview.apk` with the phone connected and USB debugging enabled.
 
 [Expo APK guide](https://docs.expo.dev/build-reference/apk/) · [EAS environment variables](https://docs.expo.dev/eas/environment-variables/) · [Supabase Postgres Changes](https://supabase.com/docs/guides/realtime/postgres-changes)
 
+### Coaching friend test
+
+On the designated **non-production Supabase test project**, apply the earlier migrations through 010, then [011](./migrations/011_coach_booking_status.sql), [012](./migrations/012_secure_coach_bookings.sql), and [013](./migrations/013_self_service_coach_profiles.sql) in order. When using the SQL Editor, run each file separately so the enum change commits before the booking functions are installed. Existing coach listings and bookings are preserved.
+
+Have the player, coach, and an independent tester sign up with distinct CLUTCH test accounts. Each account starts as a player. On the account that will offer coaching, open **Profile → Become a Coach**. Choose the game and save a draft, then enter a specialty, experience in whole years, and a short bio. Select **Start accepting bookings**. The **Coach** label comes from a published profile. Each account can have one listing per game and can continue to use its teams, linked games, and avatar. New listings offer free sessions. Existing paid rates remain visible and paid bookings are disabled.
+
+1. On the player account, open **Find a Coach**, choose the listing, pick a future local date and time, and send an optional note. Confirm **My requests** shows **Pending**. A second submission for the same coach and start time returns the existing active request.
+2. On the coach account, open **Find a Coach → Incoming**. Approve a request and reject another. Refresh **My requests** on the player account and verify **Confirmed** and **Rejected**. Cancel a pending or future confirmed request from the player account and verify both accounts see **Cancelled**.
+3. Have the independent tester confirm they cannot read or change either account's booking. Then have that tester submit a separate request that overlaps a confirmed session. The coach must be able to approve at most one overlapping session, even across different game listings for that coach.
+4. On the coach account, select **Pause bookings**. Verify the listing is removed from **Find a Coach**, existing bookings remain visible to both participants, and new requests are rejected. Select **Resume bookings** to list it again.
+
 ### Cross-platform rehearsal
 
-Use the existing Supabase project for both phones. The Android `preview` profile and future iOS `testflight` profile use the same EAS **Preview** environment. Expo Go gets its two public Supabase settings from the development machine's `.env.local`. Use identical URL and public key values in both places. Restart Metro after editing `.env.local` and rebuild the APK after editing EAS variables. Keep service-role keys and email service credentials in Supabase only.
+Use the designated non-production Supabase test project on both phones. The Android `preview` profile and future iOS `testflight` profile use the same EAS **Preview** environment. Expo Go gets its two public Supabase settings from the development machine's `.env.local`. Use identical URL and public key values in both places. Restart Metro after editing `.env.local` and rebuild the APK after editing EAS variables. Keep service-role keys and email service credentials in Supabase only.
 
 **iPhone, same network.** Install Expo Go from the App Store and check that it supports the project's SDK 58. In the repository, run `npm ci` if dependencies have yet to be installed, then run `npx expo start --go`. Open the QR code with the iPhone Camera and continue in Expo Go. If prompted for local network access, allow it for the LAN test.
 

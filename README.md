@@ -6,10 +6,22 @@
 [![Supabase](https://img.shields.io/badge/Backend-Supabase-3ECF8E.svg?style=flat&logo=supabase)](https://supabase.com)
 [![Expo Router](https://img.shields.io/badge/Router-Expo_Router_58-000000.svg?style=flat)](https://docs.expo.dev/router/introduction/)
 
-link: https://expo.dev/accounts/kaderdemircan/projects/clutch/builds/0c757961-ed3f-464c-8ef6-ea487783ffa1
-
 > **"Analyze. Adapt. Dominate."**  
 > A next-generation competitive mobile esports platform designed to help gamers find compatible teammates, build squads, connect with certified coaches, and compete in tournaments based on their exact game, rank, and in-game role.
+
+---
+
+## Android preview for friends
+
+**[Download the CLUTCH Android APK](https://expo.dev/artifacts/eas/-Vzwa0o_gt8_QsZjWV8oZ-EN7B0t7DMpeaXQXSoqUw0.apk)**
+
+This is the December 8, 2026 Android preview with self-service coach profiles. An Expo account is unnecessary to download it. [Open the Expo build page](https://expo.dev/accounts/kaderdemircan/projects/clutch/builds/a52a4214-d4d6-4b26-9a8b-f0fdcc448ba5)
+
+1. On your Android phone, open the Expo download link and download the APK.
+2. Open the downloaded file and tap **Install**. If Android asks, allow app installation from the browser or file manager that opened the download, then return to the installer.
+3. Open **CLUTCH**, sign in with your CLUTCH test account, and open **Find a Coach** from Home.
+
+**Coaching friend test pending.** This APK uses the currently configured Supabase project, `oihvlpxngnhatolxzgxu` (CLUTCH / main). It is marked Production and lacks migrations 011–013. See the [test environment and coaching setup](./supabase/README.md#coaching-friend-test).
 
 ---
 
@@ -33,7 +45,7 @@ In competitive online gaming—especially team-centric titles like **Mobile Lege
 
 **CLUTCH** solves this problem by delivering a dedicated, esports-first ecosystem:
 1. **Role & Rank Matchmaking:** Teams post recruitment listings for exact missing roles (e.g. EXP Lane, Roamer, Jungler), allowing qualified players to apply instantly.
-2. **Coach Marketplace:** Players aiming to climb ranks can browse verified coaches, review past accomplishments, inspect hourly rates, and book training sessions.
+2. **Coach Marketplace:** Players can browse coach specialties and rates, request a free training session, and track the response.
 3. **Tournament Registration:** Squads can discover upcoming community and regional tournaments, view prize pools, and register with one tap.
 4. **Player Performance Card:** Displays live competitive stats, rank badges, win-rates, MVP awards, and recent match KDA metrics.
 
@@ -43,7 +55,7 @@ In competitive online gaming—especially team-centric titles like **Mobile Lege
 
 - **Dashboard / Home:** Recent match history cards (KDA, MVP badge, match outcome), overall performance stats (win rate, total matches), and quick-action navigation.
 - **Find a Team:** Real-time filter chips (Game, Rank, Role, Age), team detail cards, regional rankings, and one-tap application submission.
-- **Find a Coach:** Mentor profiles, specialties, years of coaching experience, session pricing, and direct booking invitations.
+- **Find a Coach:** Browse coach listings by game, rank, fee, and experience. Request a free session and track its status. Players can publish a coaching profile from their existing account and manage incoming requests from **Find a Coach**.
 - **My Team:** 5-player starting roster plus coach roles, team management, roster status, and team departure actions.
 - **Tournaments:** Prize pool details, rules, registration slots, schedule dates, and squad entry confirmation.
 - **Interactive Notifications:** Categorized alerts for team invitations, coaching approvals, scrim requests, and tournament check-ins.
@@ -181,13 +193,22 @@ CREATE TABLE team_applications (
 -- 5. COACHES TABLE
 CREATE TABLE coaches (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id UUID REFERENCES profiles(id) ON DELETE CASCADE,
-    experience_years INT NOT NULL DEFAULT 1,
-    hourly_fee VARCHAR(50) DEFAULT 'Free',
-    specialty TEXT NOT NULL, -- 'Macro, Rotation & Draft'
-    rating NUMERIC(2,1) DEFAULT 5.0,
-    is_available BOOLEAN DEFAULT TRUE,
-    created_at TIMESTAMPTZ DEFAULT NOW()
+    user_id UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+    game public.supported_game NOT NULL,
+    rank TEXT,
+    experience_years INT CHECK (experience_years >= 0),
+    hourly_rate NUMERIC(10,2),
+    currency TEXT NOT NULL DEFAULT 'USD',
+    specialty TEXT,
+    bio TEXT,
+    rating NUMERIC(3,2) NOT NULL DEFAULT 5.00,
+    total_sessions INT NOT NULL DEFAULT 0,
+    is_available BOOLEAN NOT NULL DEFAULT FALSE,
+    published_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (user_id, game),
+    CHECK (NOT is_available OR published_at IS NOT NULL)
 );
 
 -- 6. TOURNAMENTS TABLE
