@@ -8,10 +8,11 @@ import { ClutchTheme } from '@/constants/theme';
 import { loadOwnCoachProfiles, pauseCoachBookings, saveCoachProfile } from '@/lib/coaching';
 import type { CoachRow, SupportedGame } from '@/types/database';
 
-export function CoachProfileEditor({ userId, activeGame, onOpenApprovals }: {
+export function CoachProfileEditor({ userId, activeGame, onOpenApprovals, onPublishedChange }: {
   userId: string;
   activeGame: SupportedGame;
   onOpenApprovals?: () => void;
+  onPublishedChange: (published: boolean) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [selectedGame, setSelectedGame] = useState<SupportedGame>();
@@ -23,7 +24,12 @@ export function CoachProfileEditor({ userId, activeGame, onOpenApprovals }: {
   useFocusEffect(useCallback(() => {
     const controller = new AbortController();
     loadOwnCoachProfiles(userId, controller.signal).then(
-      (profiles) => { if (!controller.signal.aborted) setResult({ profiles, revision }); },
+      (profiles) => {
+        if (!controller.signal.aborted) {
+          setResult({ profiles, revision });
+          onPublishedChange(profiles.some((item) => !!item.published_at));
+        }
+      },
       () => {
         if (!controller.signal.aborted) {
           setResult((previous) => ({ profiles: previous?.profiles ?? [], revision, error: true }));
@@ -31,17 +37,17 @@ export function CoachProfileEditor({ userId, activeGame, onOpenApprovals }: {
       },
     );
     return () => controller.abort();
-  }, [userId, revision]));
+  }, [userId, revision, onPublishedChange]));
 
   function updateProfile(profile: CoachRow) {
     setResult((current) => ({
       profiles: [...(current?.profiles ?? []).filter((item) => item.game !== profile.game), profile],
       revision,
     }));
+    if (profile.published_at) onPublishedChange(true);
   }
 
   const existing = result?.profiles.find((item) => item.game === game);
-  const published = result?.profiles.some((item) => item.published_at);
 
   return (
     <View style={{ gap: 8 }}>
@@ -49,11 +55,6 @@ export function CoachProfileEditor({ userId, activeGame, onOpenApprovals }: {
         {open ? 'Close coach profile' : result?.profiles.length ? 'Manage coach profiles' : 'Become a Coach'}
       </Action>
       {onOpenApprovals && <Action onPress={onOpenApprovals}>Coach approvals</Action>}
-      {published && (
-        <View style={styles.gameHeading}>
-          <Text style={[styles.choice, styles.choiceActive, styles.secondary]}>COACH</Text>
-        </View>
-      )}
       {open && (
         <View style={styles.card}>
           {loading && <ActivityIndicator accessibilityLabel="Loading coach profiles" color={ClutchTheme.colors.primaryDark} />}

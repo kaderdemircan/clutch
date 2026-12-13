@@ -22,6 +22,10 @@ import { isCoachAdmin } from '@/lib/coaching';
 export default function ProfileScreen() {
   const { user, session } = useAuth();
   const userId = session?.user.id;
+  const [coachNameOwner, setCoachNameOwner] = useState<string>();
+  const updateCoachTitle = useCallback((published: boolean) => {
+    setCoachNameOwner(published ? userId : undefined);
+  }, [userId]);
   const [reviewAdminId, setReviewAdminId] = useState<string>();
   useFocusEffect(useCallback(() => {
     if (!userId) return;
@@ -112,7 +116,9 @@ export default function ProfileScreen() {
               <ProfilePhotoEditor />
             </View>
             <View style={styles.playerInfoBox}>
-              <Text style={styles.playerName}>{displayName}</Text>
+              <Text style={styles.playerName}>
+                {userId && coachNameOwner === userId ? `COACH ${displayName}` : displayName}
+              </Text>
               <Text style={styles.gameDetailText}>
                 {demo.title} • Demo stats
               </Text>
@@ -183,6 +189,7 @@ export default function ProfileScreen() {
               key={session.user.id}
               userId={session.user.id}
               activeGame={activeGame}
+              onPublishedChange={updateCoachTitle}
               onOpenApprovals={reviewAdminId === session.user.id ? () => router.push('/coach-approvals') : undefined}
             />
           </View>

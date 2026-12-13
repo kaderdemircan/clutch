@@ -13,9 +13,9 @@
 
 ## Android preview for friends
 
-**[Download the CLUTCH Android APK](https://expo.dev/artifacts/eas/K9fPl4DHi0vo4qafMfXcq7AhQcobNWrnVx-YVpzZ6Z8.apk)**
+**[Download the CLUTCH Android APK](https://expo.dev/artifacts/eas/YwickYVN1hq2eT2px3-u8zkh_vm-fiwypzy-29l8gt0.apk)**
 
-This is the December 13, 2026 Android preview with the updated Coaching section, an Approved coaches list, and approval removal. An Expo account is unnecessary to download it. [Open the Expo build page](https://expo.dev/accounts/kaderdemircan/projects/clutch/builds/c8e68393-d45a-4d63-9182-3a162d229e19)
+This is the December 13, 2026 Android preview with the COACH title shown before approved coaches' profile names. An Expo account is unnecessary to download it. [Open the Expo build page](https://expo.dev/accounts/kaderdemircan/projects/clutch/builds/4f4d1791-d81e-4006-8404-fbee8b393d0f)
 
 1. On your Android phone, open the Expo download link and download the APK.
 2. Open the downloaded file and tap **Install**. If Android asks, allow app installation from the browser or file manager that opened the download, then return to the installer.
