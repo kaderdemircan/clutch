@@ -13,9 +13,9 @@
 
 ## Android preview for friends
 
-**[Download the CLUTCH Android APK](https://expo.dev/artifacts/eas/OqGgew_6iQOLAj6sd8xFPgcqz30Qt-T2Qi4DhlhlptM.apk)**
+**[Download the CLUTCH Android APK](https://expo.dev/artifacts/eas/bPSaSkX_1-PDdgIaEVFFoar27388WPy4pVaDzuaUBwY.apk)**
 
-This is the December 13, 2026 Android preview with the neon CLUTCH launcher icon, a logo-free splash screen, and over-the-air updates. An Expo account is unnecessary to download it. [Open the Expo build page](https://expo.dev/accounts/kaderdemircan/projects/clutch/builds/c91a6029-91e3-4a6d-a11b-7d803a3e5dc6)
+This is the December 13, 2026 Android preview with the neon CLUTCH launcher icon, a logo-free splash screen, and over-the-air updates. An Expo account is unnecessary to download it. [Open the Expo build page](https://expo.dev/accounts/kaderdemircan/projects/clutch/builds/f84f6a84-8de4-4b36-95a7-44d05afffde0)
 
 1. On your Android phone, open the Expo download link and download the APK.
 2. Open the downloaded file and tap **Install**. If Android asks, allow app installation from the browser or file manager that opened the download, then return to the installer.
