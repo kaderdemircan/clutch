@@ -18,6 +18,9 @@
     },
     "android": {
       "package": "com.kaderdemircan.clutch",
+      "runtimeVersion": {
+        "policy": "fingerprint"
+      },
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.READ_EXTERNAL_STORAGE",

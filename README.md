@@ -13,15 +13,27 @@
 
 ## Android preview for friends
 
-**[Download the CLUTCH Android APK](https://expo.dev/artifacts/eas/YwickYVN1hq2eT2px3-u8zkh_vm-fiwypzy-29l8gt0.apk)**
+**[Download the CLUTCH Android APK](https://expo.dev/artifacts/eas/OqGgew_6iQOLAj6sd8xFPgcqz30Qt-T2Qi4DhlhlptM.apk)**
 
-This is the December 13, 2026 Android preview with the COACH title shown before approved coaches' profile names. An Expo account is unnecessary to download it. [Open the Expo build page](https://expo.dev/accounts/kaderdemircan/projects/clutch/builds/4f4d1791-d81e-4006-8404-fbee8b393d0f)
+This is the December 13, 2026 Android preview with the neon CLUTCH launcher icon, a logo-free splash screen, and over-the-air updates. An Expo account is unnecessary to download it. [Open the Expo build page](https://expo.dev/accounts/kaderdemircan/projects/clutch/builds/c91a6029-91e3-4a6d-a11b-7d803a3e5dc6)
 
 1. On your Android phone, open the Expo download link and download the APK.
 2. Open the downloaded file and tap **Install**. If Android asks, allow app installation from the browser or file manager that opened the download, then return to the installer.
 3. Open **CLUTCH**, sign in with your CLUTCH test account, and open **Find a Coach** from Home.
 
 The preview uses Supabase project `oihvlpxngnhatolxzgxu` (CLUTCH / main), where coaching migrations 011–016 are installed. See the [coaching test steps](./supabase/README.md#coaching-friend-test).
+
+### Publish Android updates
+
+The Android `preview` build listens on the EAS Update channel `android-preview`. After installing this APK once, users receive compatible JavaScript and bundled asset updates over the air. Open the app online to let it download an update. The update can take effect on the next launch.
+
+Publish each tested Android update from the repository root.
+
+```bash
+npx eas-cli@latest update --channel android-preview --environment preview --platform android --message "Describe the update"
+```
+
+A Git push saves the source code. The EAS command publishes it to devices. Android uses the fingerprint runtime policy to match updates to compatible builds. Changes to the launcher icon, splash screen, native dependencies, or native configuration require a new APK.
 
 ---
 
