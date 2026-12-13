@@ -5,14 +5,14 @@ import { ActivityIndicator, Text, TextInput, TouchableOpacity, View } from 'reac
 import { gameFilterOptions } from '@/components/clutch/filter-bar';
 import { linkingStyles as styles } from '@/components/clutch/linking-styles';
 import { ClutchTheme } from '@/constants/theme';
-import { GAME_DETAILS } from '@/constants/game-details';
-import {
-  coachingName, loadCoachApplications, loadOwnCoachProfiles, pauseCoachBookings,
-  reviewCoachApplication, saveCoachProfile, type CoachListing,
-} from '@/lib/coaching';
+import { loadOwnCoachProfiles, pauseCoachBookings, saveCoachProfile } from '@/lib/coaching';
 import type { CoachRow, SupportedGame } from '@/types/database';
 
-export function CoachProfileEditor({ userId, activeGame }: { userId: string; activeGame: SupportedGame }) {
+export function CoachProfileEditor({ userId, activeGame, onOpenApprovals }: {
+  userId: string;
+  activeGame: SupportedGame;
+  onOpenApprovals?: () => void;
+}) {
   const [open, setOpen] = useState(false);
   const [selectedGame, setSelectedGame] = useState<SupportedGame>();
   const [revision, setRevision] = useState(0);
@@ -44,16 +44,18 @@ export function CoachProfileEditor({ userId, activeGame }: { userId: string; act
   const published = result?.profiles.some((item) => item.published_at);
 
   return (
-    <View style={styles.card}>
-      <View style={styles.gameHeading}>
-        <Text style={styles.label}>Coaching</Text>
-        {published && <Text style={[styles.choice, styles.choiceActive, styles.secondary]}>COACH</Text>}
-      </View>
-      <Action onPress={() => setOpen(!open)}>
+    <View style={{ gap: 8 }}>
+      <Action expanded={open} onPress={() => setOpen(!open)}>
         {open ? 'Close coach profile' : result?.profiles.length ? 'Manage coach profiles' : 'Become a Coach'}
       </Action>
+      {onOpenApprovals && <Action onPress={onOpenApprovals}>Coach approvals</Action>}
+      {published && (
+        <View style={styles.gameHeading}>
+          <Text style={[styles.choice, styles.choiceActive, styles.secondary]}>COACH</Text>
+        </View>
+      )}
       {open && (
-        <>
+        <View style={styles.card}>
           {loading && <ActivityIndicator accessibilityLabel="Loading coach profiles" color={ClutchTheme.colors.primaryDark} />}
           {!loading && result?.error && (
             <>
@@ -77,16 +79,17 @@ export function CoachProfileEditor({ userId, activeGame }: { userId: string; act
               <CoachForm key={game} game={game} profile={existing} onSaved={updateProfile} />
             </>
           )}
-        </>
+        </View>
       )}
-      <CoachReviewQueue />
     </View>
   );
 }
 
-function Action({ children, onPress, disabled }: { children: string; onPress: () => void; disabled?: boolean }) {
+function Action({ children, onPress, disabled, expanded }: {
+  children: string; onPress: () => void; disabled?: boolean; expanded?: boolean;
+}) {
   return (
-    <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled }}
+    <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled, expanded }}
       onPress={onPress} disabled={disabled} style={[styles.button, disabled && styles.disabled]}>
       <Text style={styles.buttonText}>{children}</Text>
     </TouchableOpacity>
@@ -184,63 +187,5 @@ function CoachForm({ game, profile, onSaved }: {
           {published ? 'Resume bookings' : profile?.review_requested_at ? 'Resubmit for approval' : 'Submit for approval'}
         </Action>}
     </>
-  );
-}
-
-function CoachReviewQueue() {
-  const [queue, setQueue] = useState<{ items: CoachListing[]; revision: number }>();
-  const [revision, refresh] = useState(0);
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  const lock = useRef(false);
-
-  useFocusEffect(useCallback(() => {
-    const controller = new AbortController();
-    loadCoachApplications(controller.signal).then((result) => {
-      if (!controller.signal.aborted) setQueue(result ? { items: result, revision } : undefined);
-    }, () => {
-      if (!controller.signal.aborted) {
-        setError('Could not load the approval queue. Refresh to try again.');
-        return;
-      }
-    });
-    return () => controller.abort();
-  }, [revision]));
-
-  async function review(application: CoachListing, approve: boolean) {
-    if (lock.current || !application.review_requested_at) return;
-    lock.current = true;
-    setBusy(true);
-    setError('');
-    try {
-      await reviewCoachApplication(application.id, application.review_requested_at, approve);
-      setQueue((current) => current && { ...current, items: current.items.filter((item) => item.id !== application.id) });
-    } catch {
-      setError('Could not save the decision. Refresh the queue and try again.');
-    } finally {
-      setBusy(false);
-      lock.current = false;
-    }
-  }
-
-  if (!queue) return null;
-  const applications = queue.items;
-  const refreshing = queue.revision !== revision && !error;
-  return (
-    <View style={styles.field}>
-      <Text style={styles.label}>Coach approvals</Text>
-      <Action disabled={busy || refreshing} onPress={() => { setError(''); refresh((value) => value + 1); }}>Refresh queue</Action>
-      {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
-      {!applications.length && <Text style={styles.description}>No pending applications.</Text>}
-      {applications.map((item) => (
-        <View key={item.id} style={styles.card}>
-          <Text style={styles.label}>{coachingName(item.profile, 'Applicant')} · {GAME_DETAILS[item.game].short}</Text>
-          <Text style={styles.description}>{item.specialty} · {item.experience_years} years</Text>
-          <Text style={styles.description}>{item.bio}</Text>
-          <Action disabled={busy} onPress={() => void review(item, true)}>Approve</Action>
-          <Action disabled={busy} onPress={() => void review(item, false)}>Return to draft</Action>
-        </View>
-      ))}
-    </View>
   );
 }

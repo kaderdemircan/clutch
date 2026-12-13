@@ -46,6 +46,10 @@ export default function NotificationsScreen() {
     const userId = query.userId;
     if (!userId) return;
     if (!item.is_read && !await action.run(() => markNoticesRead(userId, item.id), '')) return;
+    if (item.type === 'coach_booking' && item.data?.coachApplicationId) {
+      router.push('/coach-approvals');
+      return;
+    }
     if (item.data?.teamId) {
       router.push({ pathname: '/team-details', params: { teamId: item.data.teamId, applicationId: item.data.applicationId } });
     }

@@ -8,7 +8,9 @@ export type Application = TeamApplicationRow & {
 type Member = TeamMemberRow & { profile: { username: string; display_name: string | null } | null };
 type ApplicantProfile = { application_id: string; player_id: string | null; server_id: string | null; rank: string | null; preferred_role: string | null };
 export type TeamDetails = { team: Team; members: Member[]; applications: Application[]; players: ApplicantProfile[] };
-export type Notice = NotificationRow & { data: { teamId?: string; applicationId?: string } | null };
+export type Notice = NotificationRow & {
+  data: { teamId?: string; applicationId?: string; coachApplicationId?: string } | null;
+};
 
 function unwrap<T>({ data, error }: { data: T; error: { message: string; code?: string } | null }): T {
   if (error?.code === 'PGRST202' || error?.code === '42703') {

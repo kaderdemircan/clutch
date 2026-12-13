@@ -48,6 +48,7 @@ function RouteProtection() {
       <Stack.Screen name="connect-game" options={{ headerShown: false }} />
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="find-coach" options={{ headerShown: false }} />
+      <Stack.Screen name="coach-approvals" options={{ headerShown: false }} />
       <Stack.Screen name="create-team" />
       <Stack.Screen name="team-details" />
       <Stack.Screen name="my-team" options={{ headerShown: false }} />

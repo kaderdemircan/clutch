@@ -13,15 +13,15 @@
 
 ## Android preview for friends
 
-**[Download the CLUTCH Android APK](https://expo.dev/artifacts/eas/-Vzwa0o_gt8_QsZjWV8oZ-EN7B0t7DMpeaXQXSoqUw0.apk)**
+**[Download the CLUTCH Android APK](https://expo.dev/artifacts/eas/K9fPl4DHi0vo4qafMfXcq7AhQcobNWrnVx-YVpzZ6Z8.apk)**
 
-This is the December 8, 2026 Android preview with self-service coach profiles. An Expo account is unnecessary to download it. [Open the Expo build page](https://expo.dev/accounts/kaderdemircan/projects/clutch/builds/a52a4214-d4d6-4b26-9a8b-f0fdcc448ba5)
+This is the December 13, 2026 Android preview with the updated Coaching section, an Approved coaches list, and approval removal. An Expo account is unnecessary to download it. [Open the Expo build page](https://expo.dev/accounts/kaderdemircan/projects/clutch/builds/c8e68393-d45a-4d63-9182-3a162d229e19)
 
 1. On your Android phone, open the Expo download link and download the APK.
 2. Open the downloaded file and tap **Install**. If Android asks, allow app installation from the browser or file manager that opened the download, then return to the installer.
 3. Open **CLUTCH**, sign in with your CLUTCH test account, and open **Find a Coach** from Home.
 
-**Coaching friend test pending.** This APK uses the currently configured Supabase project, `oihvlpxngnhatolxzgxu` (CLUTCH / main). It is marked Production and lacks migrations 011–013. See the [test environment and coaching setup](./supabase/README.md#coaching-friend-test).
+The preview uses Supabase project `oihvlpxngnhatolxzgxu` (CLUTCH / main), where coaching migrations 011–016 are installed. See the [coaching test steps](./supabase/README.md#coaching-friend-test).
 
 ---
 

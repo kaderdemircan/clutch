@@ -111,6 +111,10 @@ The `preview` profile uses internal distribution and produces a standalone Andro
 
 Apply [migration 014](./migrations/014_coach_approval.sql) after 011–013 for coach moderation. A new coach submits an application from **Profile**, and the account with the confirmed email configured in migration 014 can review it under **Coach approvals**. Only approved profiles that accept bookings appear in search. Existing listings need review and their reservations are preserved.
 
+Apply [migration 015](./migrations/015_coach_application_notifications.sql) after 014. New submissions appear under **Notifications → Coach** for the administrator. Opening the notification takes the administrator to the **Coach approvals** page. Drafts and resubmissions that are already pending send no duplicate notification.
+
+Apply [migration 016](./migrations/016_revoke_coach_approval.sql) after 015. Admins can open the **Approved** tab under **Coach approvals** and select **Remove approval**. This returns the listing to draft, removes it from coach search and stops new bookings. Existing reservations are preserved.
+
 On the designated **non-production Supabase test project**, apply the earlier migrations through 010, then [011](./migrations/011_coach_booking_status.sql), [012](./migrations/012_secure_coach_bookings.sql), and [013](./migrations/013_self_service_coach_profiles.sql) in order. When using the SQL Editor, run each file separately so the enum change commits before the booking functions are installed. Existing coach listings and bookings are preserved.
 
 Have the player, coach, and an independent tester sign up with distinct CLUTCH test accounts. Each account starts as a player. On the account that will offer coaching, open **Profile → Become a Coach**. Choose the game and save a draft, then enter a specialty, experience in whole years, and a short bio. Select **Start accepting bookings**. The **Coach** label comes from a published profile. Each account can have one listing per game and can continue to use its teams, linked games, and avatar. New listings offer free sessions. Existing paid rates remain visible and paid bookings are disabled.

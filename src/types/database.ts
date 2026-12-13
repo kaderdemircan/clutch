@@ -425,6 +425,10 @@ export interface Database {
     Views: Record<string, never>;
     Functions: {
       is_coach_admin: { Args: Record<string, never>; Returns: boolean };
+      revoke_coach_approval: {
+        Args: { p_id: string; p_published_at: string };
+        Returns: CoachRow;
+      };
       review_coach_profile: {
         Args: { p_id: string; p_requested_at: string; p_approve: boolean };
         Returns: CoachRow;

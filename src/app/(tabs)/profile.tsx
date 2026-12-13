@@ -1,4 +1,5 @@
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import {
   ScrollView,
@@ -16,9 +17,21 @@ import { ClutchTheme } from '@/constants/theme';
 import { GAME_PRESETS, useAuth } from '@/context/auth-context';
 import { useGameSelection } from '@/context/game-selection';
 import { GAME_DETAILS } from '@/constants/game-details';
+import { isCoachAdmin } from '@/lib/coaching';
 
 export default function ProfileScreen() {
   const { user, session } = useAuth();
+  const userId = session?.user.id;
+  const [reviewAdminId, setReviewAdminId] = useState<string>();
+  useFocusEffect(useCallback(() => {
+    if (!userId) return;
+    const controller = new AbortController();
+    void isCoachAdmin(controller.signal).then(
+      (allowed) => { if (!controller.signal.aborted) setReviewAdminId(allowed ? userId : undefined); },
+      () => { if (!controller.signal.aborted) setReviewAdminId(undefined); },
+    );
+    return () => controller.abort();
+  }, [userId]));
   const { profiles, activeGame } = useGameSelection();
   const displayName = user?.name ? user.name.charAt(0).toUpperCase() + user.name.slice(1) : 'Kader';
   const demo = GAME_PRESETS[activeGame];
@@ -163,7 +176,17 @@ export default function ProfileScreen() {
           </View>
         </View>
 
-        {session && <CoachProfileEditor key={session.user.id} userId={session.user.id} activeGame={activeGame} />}
+        {session && (
+          <View style={styles.coachingSection}>
+            <Text style={styles.menuTitle}>Coaching</Text>
+            <CoachProfileEditor
+              key={session.user.id}
+              userId={session.user.id}
+              activeGame={activeGame}
+              onOpenApprovals={reviewAdminId === session.user.id ? () => router.push('/coach-approvals') : undefined}
+            />
+          </View>
+        )}
 
         {/* Menu Options */}
         <Text style={styles.menuTitle}>Account & Services</Text>
@@ -362,6 +385,9 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '800',
     color: ClutchTheme.colors.white,
+  },
+  coachingSection: {
+    marginBottom: 20,
   },
   menuTitle: {
     fontSize: 15,

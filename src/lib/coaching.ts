@@ -11,22 +11,40 @@ export type CoachBooking = CoachBookingRow & {
 export type BookingAction = 'confirm' | 'reject' | 'cancel';
 export type CoachProfileDetails = Pick<CoachRow, 'game' | 'specialty' | 'experience_years' | 'bio'>;
 
-export async function loadCoachApplications(signal: AbortSignal) {
-  const client = getSupabase();
-  const permission = await client.rpc('is_coach_admin').abortSignal(signal);
-  if (permission.error) throw permission.error;
-  if (permission.data !== true) return null;
-  const { data, error } = await client.from('coaches')
-    .select('*,profile:profiles!coaches_user_id_fkey(display_name,username)')
-    .not('review_requested_at', 'is', null).order('review_requested_at')
-    .abortSignal(signal).returns<CoachListing[]>();
+export async function isCoachAdmin(signal: AbortSignal) {
+  const { data, error } = await getSupabase().rpc('is_coach_admin').abortSignal(signal);
   if (error) throw error;
-  return data;
+  return data === true;
+}
+
+export async function loadCoachApplications(signal: AbortSignal) {
+  if (!await isCoachAdmin(signal)) return null;
+  const client = getSupabase();
+  const applications: CoachListing[] = [];
+  const pageSize = 100;
+  while (!signal.aborted) {
+    const offset = applications.length;
+    const { data, error } = await client.from('coaches')
+      .select('*,profile:profiles!coaches_user_id_fkey(display_name,username)')
+      .or('review_requested_at.not.is.null,published_at.not.is.null').order('created_at').order('id')
+      .range(offset, offset + pageSize - 1).abortSignal(signal).returns<CoachListing[]>();
+    if (error) throw error;
+    applications.push(...data);
+    if (data.length < pageSize) break;
+  }
+  return applications;
 }
 
 export async function reviewCoachApplication(id: string, requestedAt: string, approve: boolean) {
   const { error } = await getSupabase().rpc('review_coach_profile', {
     p_id: id, p_requested_at: requestedAt, p_approve: approve,
+  }).single();
+  if (error) throw error;
+}
+
+export async function revokeCoachApproval(id: string, publishedAt: string) {
+  const { error } = await getSupabase().rpc('revoke_coach_approval', {
+    p_id: id, p_published_at: publishedAt,
   }).single();
   if (error) throw error;
 }
