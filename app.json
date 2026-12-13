@@ -10,12 +10,11 @@
       "url": "https://u.expo.dev/4e984f0c-c271-4664-aa4f-23b28edf118f"
     },
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/images/clutch-app-icon.png",
     "scheme": "clutch",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "bundleIdentifier": "com.kaderdemircan.clutch",
-      "icon": "./assets/expo.icon"
+      "bundleIdentifier": "com.kaderdemircan.clutch"
     },
     "android": {
       "package": "com.kaderdemircan.clutch",
@@ -24,12 +23,6 @@
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE"
       ],
-      "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
-      },
       "predictiveBackGestureEnabled": false
     },
     "web": {
@@ -41,9 +34,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "backgroundColor": "#FFEBF3"
         }
       ],
       "expo-secure-store",
