@@ -11,6 +11,26 @@ export type CoachBooking = CoachBookingRow & {
 export type BookingAction = 'confirm' | 'reject' | 'cancel';
 export type CoachProfileDetails = Pick<CoachRow, 'game' | 'specialty' | 'experience_years' | 'bio'>;
 
+export async function loadCoachApplications(signal: AbortSignal) {
+  const client = getSupabase();
+  const permission = await client.rpc('is_coach_admin').abortSignal(signal);
+  if (permission.error) throw permission.error;
+  if (permission.data !== true) return null;
+  const { data, error } = await client.from('coaches')
+    .select('*,profile:profiles!coaches_user_id_fkey(display_name,username)')
+    .not('review_requested_at', 'is', null).order('review_requested_at')
+    .abortSignal(signal).returns<CoachListing[]>();
+  if (error) throw error;
+  return data;
+}
+
+export async function reviewCoachApplication(id: string, requestedAt: string, approve: boolean) {
+  const { error } = await getSupabase().rpc('review_coach_profile', {
+    p_id: id, p_requested_at: requestedAt, p_approve: approve,
+  }).single();
+  if (error) throw error;
+}
+
 export async function loadOwnCoachProfiles(userId: string, signal: AbortSignal) {
   const { data, error } = await getSupabase().from('coaches').select('*')
     .eq('user_id', userId).abortSignal(signal).returns<CoachRow[]>();

@@ -18,7 +18,9 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ClutchTheme } from '@/constants/theme';
-import { useAuth } from '@/context/auth-context';
+import { type SupportedGame, useAuth } from '@/context/auth-context';
+import { gameFilterOptions } from '@/components/clutch/filter-bar';
+import { linkingStyles } from '@/components/clutch/linking-styles';
 
 export default function LoginScreen() {
   const insets = useSafeAreaInsets();
@@ -30,6 +32,7 @@ export default function LoginScreen() {
   const [password, setPassword] = useState('');
   const [username, setUsername] = useState('');
   const [isRegister, setIsRegister] = useState(false);
+  const [game, setGame] = useState<SupportedGame>();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Android can focus the input before the keyboard reduces the scroll viewport.
@@ -89,11 +92,16 @@ export default function LoginScreen() {
 
     try {
       if (isRegister) {
+        if (!game) {
+          Alert.alert('Game Required', 'Choose MLBB, LoL or Valorant to create your account.');
+          return;
+        }
         // Registration flow
         const { error, needsEmailConfirmation } = await signUp(
           trimmedEmail,
           password,
-          username.trim() || undefined
+          username.trim() || undefined,
+          game
         );
 
         if (error) {
@@ -127,7 +135,7 @@ export default function LoginScreen() {
           );
         } else {
           // Immediately logged in
-          router.replace('/connect-game' as any);
+          router.replace('/(tabs)');
         }
       } else {
         // Sign-in flow
@@ -152,7 +160,7 @@ export default function LoginScreen() {
         }
 
         // Successfully authenticated
-        router.replace('/connect-game' as any);
+        router.replace('/(tabs)');
       }
     } catch (err: any) {
       Alert.alert(
@@ -272,6 +280,17 @@ export default function LoginScreen() {
             {/* Optional Player Username (Only in Register mode) */}
             {isRegister && (
               <View style={styles.inputGroup}>
+                <Text style={styles.inputLabel}>Select a Game</Text>
+                <View style={linkingStyles.choiceRow}>
+                  {gameFilterOptions.map((option) => (
+                    <TouchableOpacity key={option.value} accessibilityRole="button"
+                      accessibilityState={{ selected: game === option.value }}
+                      disabled={isSubmitting} onPress={() => setGame(option.value)}
+                      style={[linkingStyles.choice, game === option.value && linkingStyles.choiceActive]}>
+                      <Text style={linkingStyles.secondary}>{option.label}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
                 <Text style={styles.inputLabel}>Player Tag / Username (Optional)</Text>
                 <View style={styles.inputWrapper}>
                   <Ionicons

@@ -29,16 +29,17 @@ function decode(raw: string | null): Stored {
   return { activeGame: isSupportedGame(data.activeGame) ? data.activeGame : 'mlbb', profiles };
 }
 
-function createStorage(key: string) {
-  let latest = initial;
+function createStorage(key: string, initialGame: SupportedGame) {
+  const fallback: Stored = { ...initial, activeGame: initialGame };
+  let latest = fallback;
   let queue = Promise.resolve();
   return {
     async load() {
       try {
         const raw = Platform.OS === 'web' ? localStorage.getItem(key) : await SecureStore.getItemAsync(key);
-        latest = decode(raw);
+        latest = raw ? decode(raw) : fallback;
       } catch {
-        latest = initial;
+        latest = fallback;
       }
       return latest;
     },
@@ -60,7 +61,9 @@ function createStorage(key: string) {
 export function GameSelectionProvider({ children }: { children: ReactNode }) {
   const { session, user } = useAuth();
   const storageKey = `clutch.games.${session?.user.id ?? user?.id ?? 'guest'}`;
-  const storage = useMemo(() => createStorage(storageKey), [storageKey]);
+  const registrationGame: unknown = session?.user.user_metadata.initial_game;
+  const initialGame = isSupportedGame(registrationGame) ? registrationGame : 'mlbb';
+  const storage = useMemo(() => createStorage(storageKey, initialGame), [storageKey, initialGame]);
   const [current, setCurrent] = useState<{ storage: typeof storage; value: Stored }>();
   const loading = current?.storage !== storage;
 

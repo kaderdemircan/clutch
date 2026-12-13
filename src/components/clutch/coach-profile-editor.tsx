@@ -5,7 +5,11 @@ import { ActivityIndicator, Text, TextInput, TouchableOpacity, View } from 'reac
 import { gameFilterOptions } from '@/components/clutch/filter-bar';
 import { linkingStyles as styles } from '@/components/clutch/linking-styles';
 import { ClutchTheme } from '@/constants/theme';
-import { loadOwnCoachProfiles, pauseCoachBookings, saveCoachProfile } from '@/lib/coaching';
+import { GAME_DETAILS } from '@/constants/game-details';
+import {
+  coachingName, loadCoachApplications, loadOwnCoachProfiles, pauseCoachBookings,
+  reviewCoachApplication, saveCoachProfile, type CoachListing,
+} from '@/lib/coaching';
 import type { CoachRow, SupportedGame } from '@/types/database';
 
 export function CoachProfileEditor({ userId, activeGame }: { userId: string; activeGame: SupportedGame }) {
@@ -43,7 +47,7 @@ export function CoachProfileEditor({ userId, activeGame }: { userId: string; act
     <View style={styles.card}>
       <View style={styles.gameHeading}>
         <Text style={styles.label}>Coaching</Text>
-        {published && <Text style={[styles.choice, styles.choiceActive, styles.secondary]}>Coach</Text>}
+        {published && <Text style={[styles.choice, styles.choiceActive, styles.secondary]}>COACH</Text>}
       </View>
       <Action onPress={() => setOpen(!open)}>
         {open ? 'Close coach profile' : result?.profiles.length ? 'Manage coach profiles' : 'Become a Coach'}
@@ -75,6 +79,7 @@ export function CoachProfileEditor({ userId, activeGame }: { userId: string; act
           )}
         </>
       )}
+      <CoachReviewQueue />
     </View>
   );
 }
@@ -132,7 +137,8 @@ function CoachForm({ game, profile, onSaved }: {
       const saved = action === 'pause' ? await pauseCoachBookings(game) : await saveCoachProfile(details, action === 'publish');
       onSaved(saved);
       setFeedback({ message: action === 'pause' ? 'New bookings paused.' : action === 'publish'
-        ? 'Your coach profile is accepting bookings.' : published ? 'Changes saved.' : 'Draft saved.' });
+        ? (saved.published_at ? 'Your coach profile is accepting bookings.' : 'Application submitted for admin approval.')
+        : published ? 'Changes saved.' : 'Draft saved.' });
     } catch (error) {
       const serverMessage = error && typeof error === 'object' && 'message' in error && typeof error.message === 'string'
         ? error.message : 'Could not save your coach profile. Check your connection.';
@@ -146,7 +152,8 @@ function CoachForm({ game, profile, onSaved }: {
   return (
     <>
       <Text style={styles.description}>
-        {published ? (profile?.is_available ? 'Accepting bookings' : 'Bookings paused') : 'Draft · Visible only to you'}
+        {published ? (profile?.is_available ? 'Accepting bookings' : 'Bookings paused')
+          : profile?.review_requested_at ? 'Awaiting admin approval' : 'Draft · Visible only to you'}
         {' · '}{profile && profile.hourly_rate !== 0 ? 'Existing listing' : 'Free sessions'}
       </Text>
       <View style={styles.field}>
@@ -174,8 +181,66 @@ function CoachForm({ game, profile, onSaved }: {
       {profile?.is_available
         ? <Action disabled={busy} onPress={() => void submit('pause')}>Pause bookings</Action>
         : <Action disabled={busy} onPress={() => void submit('publish')}>
-          {published ? 'Resume bookings' : 'Start accepting bookings'}
+          {published ? 'Resume bookings' : profile?.review_requested_at ? 'Resubmit for approval' : 'Submit for approval'}
         </Action>}
     </>
+  );
+}
+
+function CoachReviewQueue() {
+  const [queue, setQueue] = useState<{ items: CoachListing[]; revision: number }>();
+  const [revision, refresh] = useState(0);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const lock = useRef(false);
+
+  useFocusEffect(useCallback(() => {
+    const controller = new AbortController();
+    loadCoachApplications(controller.signal).then((result) => {
+      if (!controller.signal.aborted) setQueue(result ? { items: result, revision } : undefined);
+    }, () => {
+      if (!controller.signal.aborted) {
+        setError('Could not load the approval queue. Refresh to try again.');
+        return;
+      }
+    });
+    return () => controller.abort();
+  }, [revision]));
+
+  async function review(application: CoachListing, approve: boolean) {
+    if (lock.current || !application.review_requested_at) return;
+    lock.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      await reviewCoachApplication(application.id, application.review_requested_at, approve);
+      setQueue((current) => current && { ...current, items: current.items.filter((item) => item.id !== application.id) });
+    } catch {
+      setError('Could not save the decision. Refresh the queue and try again.');
+    } finally {
+      setBusy(false);
+      lock.current = false;
+    }
+  }
+
+  if (!queue) return null;
+  const applications = queue.items;
+  const refreshing = queue.revision !== revision && !error;
+  return (
+    <View style={styles.field}>
+      <Text style={styles.label}>Coach approvals</Text>
+      <Action disabled={busy || refreshing} onPress={() => { setError(''); refresh((value) => value + 1); }}>Refresh queue</Action>
+      {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
+      {!applications.length && <Text style={styles.description}>No pending applications.</Text>}
+      {applications.map((item) => (
+        <View key={item.id} style={styles.card}>
+          <Text style={styles.label}>{coachingName(item.profile, 'Applicant')} · {GAME_DETAILS[item.game].short}</Text>
+          <Text style={styles.description}>{item.specialty} · {item.experience_years} years</Text>
+          <Text style={styles.description}>{item.bio}</Text>
+          <Action disabled={busy} onPress={() => void review(item, true)}>Approve</Action>
+          <Action disabled={busy} onPress={() => void review(item, false)}>Return to draft</Action>
+        </View>
+      ))}
+    </View>
   );
 }

@@ -168,7 +168,8 @@ function CoachingScreen({ userId }: { userId: string }) {
   const failure = result && 'error' in result ? result.error : undefined;
   const coaches = data?.listings.filter((item) => item.published_at && item.is_available && item.game === activeGame) ?? [];
   const tabs: Tab[] = ['Browse', 'My requests'];
-  if (data?.listings.some((item) => item.published_at && item.user_id === userId)) tabs.push('Incoming');
+  if (data?.listings.some((item) => item.published_at && item.user_id === userId) ||
+      data?.requests.some((item) => item.coach.user_id === userId)) tabs.push('Incoming');
 
   const rankOptions = allOptions(coaches.flatMap((item) => item.rank ? [item.rank] : []));
   const selectedRank = rankOptions.some((option) => option.value === rank) ? rank : '';
@@ -279,10 +280,10 @@ function CoachingScreen({ userId }: { userId: string }) {
                     <Ionicons name="school" size={24} color={ClutchTheme.colors.primaryDark} />
                   </View>
                   <View style={styles.titleBox}>
-                    <Text style={styles.coachName}>{coachingName(item.profile, 'Coach')}</Text>
+                    <Text style={styles.coachName}>COACH · {coachingName(item.profile, 'Coach')}</Text>
                     <View style={styles.ratingRow}>
                       <Ionicons name="star" size={13} color={ClutchTheme.colors.gold} />
-                      <Text style={styles.gameTag}>{item.rating.toFixed(2)} · {GAME_DETAILS[item.game].short} · Coach</Text>
+                      <Text style={styles.gameTag}>{item.rating.toFixed(2)} · {GAME_DETAILS[item.game].short}</Text>
                     </View>
                   </View>
                 </View>

@@ -138,7 +138,8 @@ interface AuthContextType {
   signUp: (
     email: string,
     password: string,
-    username?: string
+    username: string | undefined,
+    initialGame: SupportedGame
   ) => Promise<{ error: Error | null; needsEmailConfirmation?: boolean }>;
   signOut: () => Promise<void>;
   resetPassword: (email: string) => Promise<{ error: Error | null }>;
@@ -301,7 +302,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signUp = async (
     email: string,
     password: string,
-    username?: string
+    username: string | undefined,
+    initialGame: SupportedGame
   ): Promise<{ error: Error | null; needsEmailConfirmation?: boolean }> => {
     try {
       const trimmedEmail = email.trim();
@@ -314,6 +316,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           data: {
             username: autoUsername,
             display_name: autoUsername,
+            initial_game: initialGame,
           },
         },
       });

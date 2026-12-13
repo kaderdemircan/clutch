@@ -126,6 +126,7 @@ export interface CoachRow {
   total_sessions: number;
   is_available: boolean;
   published_at: string | null;
+  review_requested_at: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -285,6 +286,7 @@ export interface CoachInsert {
   total_sessions?: number;
   is_available?: boolean;
   published_at?: string | null;
+  review_requested_at?: string | null;
   created_at?: string;
   updated_at?: string;
 }
@@ -422,6 +424,11 @@ export interface Database {
     };
     Views: Record<string, never>;
     Functions: {
+      is_coach_admin: { Args: Record<string, never>; Returns: boolean };
+      review_coach_profile: {
+        Args: { p_id: string; p_requested_at: string; p_approve: boolean };
+        Returns: CoachRow;
+      };
       save_coach_profile: {
         Args: {
           p_game: SupportedGame;
