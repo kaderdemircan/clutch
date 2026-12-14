@@ -14,7 +14,10 @@
     "scheme": "clutch",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "bundleIdentifier": "com.kaderdemircan.clutch"
+      "bundleIdentifier": "com.kaderdemircan.clutch",
+      "runtimeVersion": {
+        "policy": "fingerprint"
+      }
     },
     "android": {
       "package": "com.kaderdemircan.clutch",
@@ -41,6 +44,14 @@
         }
       ],
       "expo-secure-store",
+      [
+        "expo-notifications",
+        {
+          "color": "#FF5C9D",
+          "defaultChannel": "clutch-updates",
+          "mode": "production"
+        }
+      ],
       "expo-web-browser",
       "./plugins/with-mlbb-launcher",
       "expo-image",

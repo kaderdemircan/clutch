@@ -15,10 +15,13 @@ import {
 import { ClutchHeader } from '@/components/clutch/header';
 import { filter, FilterBar } from '@/components/clutch/filter-bar';
 import { useTeamNotices } from '@/context/team-notices';
-import { useTeamMutation } from '@/components/clutch/team-ui';
+import { TeamButton, useTeamMutation } from '@/components/clutch/team-ui';
+import { openNoticeDestination } from '@/lib/notice-navigation';
 import { markNoticesRead, type Notice } from '@/lib/mlbb-teams';
 
 function category(item: Notice) {
+  if (item.type === 'direct_message' || item.type === 'team_message') return 'message';
+  if (item.type === 'tournament_update') return 'tournament';
   if (item.type === 'team_application') return 'team';
   if (item.type === 'team_invite') return 'invite';
   if (item.type === 'coach_booking') return 'coach';
@@ -30,6 +33,8 @@ const CATEGORIES = [
   { value: 'team', label: 'Team' },
   { value: 'coach', label: 'Coach' },
   { value: 'invite', label: 'Invite' },
+  { value: 'message', label: 'Messages' },
+  { value: 'tournament', label: 'Tournaments' },
   { value: 'other', label: 'Other' },
 ];
 
@@ -49,13 +54,7 @@ export default function NotificationsScreen() {
     const userId = query.userId;
     if (!userId) return;
     if (!item.is_read && !await action.run(() => markNoticesRead(userId, item.id), '')) return;
-    if (item.type === 'coach_booking' && item.data?.coachApplicationId) {
-      router.push('/coach-approvals');
-      return;
-    }
-    if (item.data?.teamId) {
-      router.push({ pathname: '/team-details', params: { teamId: item.data.teamId, applicationId: item.data.applicationId } });
-    }
+    openNoticeDestination(item);
   }
 
   return (
@@ -72,6 +71,7 @@ export default function NotificationsScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={query.loading} onRefresh={() => void query.refresh()} />}>
+        <TeamButton onPress={() => router.push('/chat')}>Messages</TeamButton>
         <View style={styles.listHeader}>
           <Text style={styles.allNotifTitle}>All Notifications ({filtered.length})</Text>
           <TouchableOpacity onPress={markAllRead} disabled={action.busy || !query.data?.unread}>

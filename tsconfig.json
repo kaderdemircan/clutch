@@ -17,5 +17,5 @@
     ".expo/types/**/*.ts",
     "expo-env.d.ts"
   ],
-  "exclude": ["node_modules", "supabase/functions/game-profile"]
+  "exclude": ["node_modules", "supabase/functions/game-profile", "supabase/functions/push-delivery"]
 }

@@ -206,3 +206,44 @@ Keep the Supabase confirmation and recovery email templates linked to `{{ .Confi
 3. In the future OAuth implementation, register a separate app return route such as `clutch://oauth-callback` in the Supabase redirect allowlist and add the corresponding Expo Router screen. For web, allow the equivalent HTTPS return URL. Pass the app return URL as Supabase's `redirectTo`, complete the PKCE code exchange on that route, and test both providers on an installed build before enabling the buttons.
 
 [Supabase redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls) · [Mobile deep linking](https://supabase.com/docs/guides/auth/native-mobile-deep-linking) · [Google setup](https://supabase.com/docs/guides/auth/social-login/auth-google) · [Discord setup](https://supabase.com/docs/guides/auth/social-login/auth-discord) · [Custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp)
+
+## Device push notifications
+
+CLUTCH keeps the existing in-app inbox. Migration **018** adds private device registrations, account-wide push preferences and the delivery queue. Migration **019** adds private direct messages and MLBB team chat. A player can start a direct conversation from **Notifications → Messages** or open **Team Chat** from a team they belong to.
+
+### Supabase and scheduled delivery
+
+1. Apply migrations through [019](./migrations/019_message_events.sql) in order to the intended Supabase project. In an existing project, apply only missing migrations.
+2. Generate a random worker secret, for example with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`. In **Supabase → Edge Functions → Secrets**, set `PUSH_WORKER_SECRET` to that value. Keep the built-in `SUPABASE_SERVICE_ROLE_KEY` in Edge Functions. If **Enhanced Push Security** is enabled in the Expo project, create an Expo access token and set it as `EXPO_ACCESS_TOKEN` in the same secret store.
+3. Deploy the worker with `npx supabase functions deploy push-delivery --project-ref YOUR_PROJECT_REF`. Leave JWT verification enabled. The function requires the project’s legacy anon JWT at the gateway and a dedicated worker secret in the `x-clutch-worker-secret` header.
+4. Enable `pg_cron` and `pg_net` in Supabase. In **Vault**, create secrets named `clutch_push_worker_secret` (the same secret from step 2) and `clutch_push_project_url` (the project base URL, with no trailing slash), as well as `clutch_push_gateway_jwt` (the project’s legacy anon JWT). Run the SQL below once to schedule delivery every minute.
+
+```sql
+select cron.schedule('clutch-expo-push', '* * * * *', $cron$
+  select net.http_post(
+    url := (select decrypted_secret from vault.decrypted_secrets where name = 'clutch_push_project_url')
+      || '/functions/v1/push-delivery',
+    headers := jsonb_build_object(
+      'Content-Type', 'application/json',
+      'Authorization', 'Bearer ' ||
+        (select decrypted_secret from vault.decrypted_secrets where name = 'clutch_push_gateway_jwt'),
+      'x-clutch-worker-secret',
+        (select decrypted_secret from vault.decrypted_secrets where name = 'clutch_push_worker_secret')
+    ),
+    body := '{}'::jsonb,
+    timeout_milliseconds := 60000
+  );
+$cron$);
+```
+
+Pending sends and Expo receipts are processed independently of the app. The worker checks tickets, polls Expo receipts starting 15 minutes after acceptance, retries temporary errors with backoff, removes devices reported as unregistered, and expires installation registrations after 90 days without a refresh. Push transport is at least once. A retry after an ambiguous network error can repeat an alert. OS-visible push text is generic, and tapping fetches the signed-in player’s own notice before opening its destination.
+
+### Build and verify on a physical device
+
+- **Android.** In Firebase, register the Android package `com.kaderdemircan.clutch`. Download the Firebase client file `google-services.json`. In the existing Expo project, set `GOOGLE_SERVICES_JSON` as a **file** environment variable for the **preview** environment. Upload the separate Firebase **FCM v1 service-account credential** through `npx eas-cli@latest credentials --platform android` under push notifications. The service-account JSON belongs in Expo credentials. Run `npx eas-cli@latest build --platform android --profile preview` and install that new APK. The EAS project ID is `4e984f0c-c271-4664-aa4f-23b28edf118f`.
+- **iOS.** Enable the Push Notifications capability for `com.kaderdemircan.clutch` in your Apple Developer account. Configure or generate its APNs push key with `npx eas-cli@latest credentials --platform ios`. Build with `npx eas-cli@latest build --platform ios --profile testflight`, then upload that build with `npx eas-cli@latest submit --platform ios --latest`. In App Store Connect, add the processed build to your TestFlight tester group and install it from TestFlight.
+- **Device test.** Sign in on physical devices with separate sender and recipient accounts. On the recipient, open **Profile → Settings → Push Notifications** and allow the OS permission. Generate a team application, message, and tournament update. Verify the foreground banner, receipt while the app is backgrounded or closed, and the screen opened by tapping each alert. Confirm that the sender receives no copy. Repeat with a category disabled and after signing out. Check the scheduled function logs for send and receipt processing.
+
+The native notification module requires a new app binary. Web and existing Android APKs continue to use the in-app inbox.
+
+[Expo push setup](https://docs.expo.dev/push-notifications/push-notifications-setup/) · [Android FCM credentials](https://docs.expo.dev/push-notifications/fcm-credentials/) · [Expo tickets and receipts](https://docs.expo.dev/push-notifications/sending-notifications/) · [Supabase scheduled Edge Functions](https://supabase.com/docs/guides/functions/schedule-functions)

@@ -9,7 +9,7 @@ type Member = TeamMemberRow & { profile: { username: string; display_name: strin
 type ApplicantProfile = { application_id: string; player_id: string | null; server_id: string | null; rank: string | null; preferred_role: string | null };
 export type TeamDetails = { team: Team; members: Member[]; applications: Application[]; players: ApplicantProfile[] };
 export type Notice = NotificationRow & {
-  data: { teamId?: string; applicationId?: string; coachApplicationId?: string } | null;
+  data: { teamId?: string; applicationId?: string; coachApplicationId?: string; tournamentId?: string; peerId?: string } | null;
 };
 
 function unwrap<T>({ data, error }: { data: T; error: { message: string; code?: string } | null }): T {

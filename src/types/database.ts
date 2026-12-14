@@ -17,6 +17,8 @@ export type NotificationType =
   | 'team_application'
   | 'match_result'
   | 'tournament_update'
+  | 'direct_message'
+  | 'team_message'
   | 'coach_booking'
   | 'system';
 

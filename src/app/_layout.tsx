@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, View } from 'react-native';
 
 import { AuthProvider, useAuth } from '@/context/auth-context';
+import { PushProvider } from '@/context/push-context';
 import { TeamNoticesProvider } from '@/context/team-notices';
 import { GameSelectionProvider } from '@/context/game-selection';
 
@@ -42,6 +43,7 @@ function RouteProtection() {
         <Stack.Screen name="team-details" />
         <Stack.Screen name="my-team" options={{ headerShown: false }} />
         <Stack.Screen name="notifications" options={{ headerShown: false }} />
+        <Stack.Screen name="chat" />
         <Stack.Screen name="settings" options={{ headerShown: false }} />
         <Stack.Screen name="payments" />
         <Stack.Screen name="player-info" options={{ headerShown: false }} />
@@ -78,7 +80,9 @@ function ThemedNavigation() {
       <StatusBar style={colors.statusBar} />
       <GameSelectionProvider>
         <TeamNoticesProvider>
-          <RouteProtection />
+          <PushProvider>
+            <RouteProtection />
+          </PushProvider>
         </TeamNoticesProvider>
       </GameSelectionProvider>
     </ThemeProvider>

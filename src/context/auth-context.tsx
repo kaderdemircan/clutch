@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import type { Session, User as SupabaseUser } from '@supabase/supabase-js';
 
 import { AppState, Platform } from 'react-native';
+import { setPushAccount, unlinkPushDevice } from '@/lib/push-platform';
 import { authCallbackUrl, MIN_PASSWORD_LENGTH } from '@/lib/auth';
 import { saveProfileAvatar } from '@/lib/profile-avatar';
 import { authStorage, getSupabase, isSupabaseConfigured } from '@/lib/supabase';
@@ -269,8 +270,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   const signOut = useCallback(async () => {
-    const { error } = await getSupabase().auth.signOut({ scope: 'local' });
-    if (error) throw error;
+    await unlinkPushDevice(true).catch(() => {});
+    const auth = getSupabase().auth;
+    const { error } = await auth.signOut({ scope: 'local' });
+    if (error) {
+      const { data } = await auth.getSession();
+      setPushAccount(data.session?.user.id);
+      throw error;
+    }
   }, []);
 
   async function resetPassword(email: string): Promise<AuthResult> {

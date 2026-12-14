@@ -17,6 +17,7 @@ import {
 import { useLinkingStyles } from '@/components/clutch/linking-styles';
 import { TeamButton } from '@/components/clutch/team-ui';
 import { ClutchHeader } from '@/components/clutch/header';
+import { usePushSettings } from '@/context/push-context';
 import { useAuth } from '@/context/auth-context';
 
 export default function SettingsScreen() {
@@ -27,7 +28,7 @@ export default function SettingsScreen() {
   const [showLogout, setShowLogout] = useState(false);
   const [logoutPending, setLogoutPending] = useState(false);
   const [logoutError, setLogoutError] = useState('');
-  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
+  const push = usePushSettings();
   function changeTheme(value: ThemePreference) {
     void setPreference(value).catch(() => {
       Alert.alert('Theme Preference', 'Your theme changed, but the preference could not be saved. Try again.');
@@ -83,29 +84,41 @@ export default function SettingsScreen() {
             </View>
           </TouchableOpacity>
 
-          {/* Notifications */}
           <View style={styles.settingRow}>
             <View style={styles.iconCircle}>
-              <Ionicons
-                name="notifications-outline"
-                size={20}
-                color={theme.colors.primaryDark}
-              />
+              <Ionicons name="notifications-outline" size={20} color={theme.colors.primaryDark} />
             </View>
             <View style={styles.settingTextBox}>
-              <Text style={styles.settingTitle}>Notifications</Text>
-              <Text style={styles.settingDesc}>Match invites, coach answers & alerts</Text>
+              <Text style={styles.settingTitle}>Push Notifications</Text>
+              <Text style={styles.settingDesc}>{push.supported ? 'Device alerts across your signed-in devices' : 'Available in installed mobile builds'}</Text>
             </View>
-            <Switch
-              value={notificationsEnabled}
-              onValueChange={setNotificationsEnabled}
-              trackColor={{
-                false: theme.colors.switchTrack,
-                true: theme.colors.primaryDark,
-              }}
-              thumbColor={theme.colors.onAccent}
-            />
+            <Switch accessibilityLabel="Push Notifications"
+              value={!!push.preferences?.enabled}
+              disabled={!push.supported || !push.preferences || push.busy}
+              onValueChange={(value) => void push.change('enabled', value)}
+              trackColor={{ false: theme.colors.switchTrack, true: theme.colors.primaryDark }}
+              thumbColor={theme.colors.onAccent} />
           </View>
+          {!!push.preferences?.enabled && (
+            <View style={{ padding: 12, gap: 8 }}>
+              {!push.deviceReady && <TeamButton disabled={push.busy}
+                onPress={() => void push.change('enabled', true)}>Enable on This Device</TeamButton>}
+              {([
+                ['teams', 'Team activity'], ['messages', 'Messages'],
+                ['tournaments', 'Tournament updates'], ['coaching', 'Coaching updates'],
+              ] as const).map(([key, label]) => (
+                <View key={key} style={styles.settingRow}>
+                  <Text style={styles.settingTitle}>{label}</Text>
+                  <Switch accessibilityLabel={label} value={!!push.preferences?.[key]} disabled={push.busy}
+                    onValueChange={(value) => void push.change(key, value)}
+                    trackColor={{ false: theme.colors.switchTrack, true: theme.colors.primaryDark }}
+                    thumbColor={theme.colors.onAccent} />
+                </View>
+              ))}
+            </View>
+          )}
+          {!!push.error && <Text accessibilityRole="alert" style={linkingStyles.error}>{push.error}</Text>}
+          {!!push.error && !push.preferences && <TeamButton disabled={push.busy} onPress={() => void push.retry()}>Retry Push Settings</TeamButton>}
 
           {/* Dark Mode */}
           <View style={styles.settingRow}>

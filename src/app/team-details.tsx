@@ -47,6 +47,9 @@ export default function TeamDetailsScreen() {
             <Text style={styles.title}>{team.name}</Text>
             <Text style={styles.description}>MLBB · {data.members.length}/{team.max_members} players · {team.is_recruiting ? 'Recruiting' : 'Recruitment closed'}</Text>
             {!!team.description && <Text style={styles.description}>{team.description}</Text>}
+            {(owner || member) && <TeamButton onPress={() => router.push({
+              pathname: '/chat', params: { teamId },
+            })}>Team Chat</TeamButton>}
             <Text style={styles.description}>Minimum rank: {team.minimum_rank || 'Any'}</Text>
             <Text style={styles.description}>Required roles: {team.required_roles.join(', ') || 'Any role'}</Text>
             {owner && (
