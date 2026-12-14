@@ -2,12 +2,13 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
 
-import { linkingStyles as styles } from '@/components/clutch/linking-styles';
+import { useLinkingStyles } from '@/components/clutch/linking-styles';
 import { RoleChoices, TeamButton, TeamPage, useTeamMutation } from '@/components/clutch/team-ui';
 import { GAME_DETAILS } from '@/constants/game-details';
 import { mlbbAction } from '@/lib/mlbb-teams';
 
 export default function CreateTeamScreen() {
+  const styles = useLinkingStyles();
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [minimumRank, setMinimumRank] = useState('');

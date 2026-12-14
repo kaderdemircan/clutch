@@ -7,6 +7,21 @@ export const ClutchTheme = {
     background: '#FFEBF3', // Soft pastel blush gaming background
     backgroundAlt: '#FFF5F9',
     card: '#FFFFFF',
+    input: '#FFF5F9',
+    tabBar: '#FFFFFF',
+    navigation: '#FFF5F9',
+    modal: '#FFFFFF',
+    divider: 'rgba(150, 43, 43, 0.25)',
+    overlay: 'rgba(0, 0, 0, 0.36)',
+    statusBar: 'dark' as 'dark' | 'light',
+    button: '#962B2B',
+    onAccent: '#FFFFFF',
+    switchTrack: '#E0E0E0',
+    successSurface: '#E8F5E9',
+    successBorder: '#BBF7D0',
+    successText: '#166534',
+    warningSurface: '#FFF8E1',
+    dangerSurface: '#FEE2E2',
     cardBorder: '#962B2B', // Crimson outline
     cardBorderLight: 'rgba(150, 43, 43, 0.25)',
     primary: '#FF5C9D', // Clutch pink
@@ -15,7 +30,7 @@ export const ClutchTheme = {
     secondary: '#0004E4', // Blue link accent
     text: '#161314',
     textSecondary: '#5A4E54',
-    textMuted: '#8C7E85',
+    textMuted: '#70616A',
     textPink: '#FF5C9D',
     white: '#FFFFFF',
     black: '#000000',
@@ -23,7 +38,7 @@ export const ClutchTheme = {
     shadow: 'rgba(0, 0, 0, 0.18)',
     success: '#10B981',
     warning: '#F59E0B',
-    danger: '#EF4444',
+    danger: '#B91C35',
     gold: '#FFB800',
   },
   shadows: {
@@ -48,6 +63,48 @@ export const ClutchTheme = {
     lg: 20,
     xl: 28,
     pill: 999,
+  },
+};
+
+export type AppTheme = typeof ClutchTheme;
+
+export const DarkClutchTheme: AppTheme = {
+  ...ClutchTheme,
+  colors: {
+    ...ClutchTheme.colors,
+    background: '#110C18',
+    backgroundAlt: '#191121',
+    card: '#211629',
+    input: '#18101F',
+    tabBar: '#1A1222',
+    navigation: '#191121',
+    modal: '#25192F',
+    divider: '#47334E',
+    overlay: 'rgba(0, 0, 0, 0.68)',
+    statusBar: 'light',
+    cardBorder: '#85516E',
+    cardBorderLight: '#4B354F',
+    border: '#47334E',
+    primary: '#FF73BA',
+    primaryDark: '#FFA4D0',
+    primaryLight: '#46223E',
+    secondary: '#C0AEFF',
+    button: '#F879B5',
+    onAccent: '#260D21',
+    text: '#F9ECF6',
+    textSecondary: '#D8C3D7',
+    textMuted: '#B9A4BA',
+    textPink: '#FF89C7',
+    success: '#58E2AE',
+    warning: '#FFD277',
+    danger: '#FF8BA2',
+    gold: '#FFD277',
+    switchTrack: '#54415C',
+    successSurface: '#17332E',
+    successBorder: '#356854',
+    successText: '#9EF0C8',
+    warningSurface: '#3C2B1B',
+    dangerSurface: '#432332',
   },
 };
 

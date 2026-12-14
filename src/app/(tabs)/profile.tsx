@@ -1,3 +1,5 @@
+import type { AppTheme } from '@/constants/theme';
+import { useClutchTheme, useThemeStyles } from '@/context/theme-context';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
@@ -13,13 +15,14 @@ import { ClutchHeader } from '@/components/clutch/header';
 import { AvatarPhoto } from '@/components/clutch/avatar-photo';
 import { CoachProfileEditor } from '@/components/clutch/coach-profile-editor';
 import { ProfilePhotoEditor } from '@/components/clutch/profile-photo-editor';
-import { ClutchTheme } from '@/constants/theme';
 import { GAME_PRESETS, useAuth } from '@/context/auth-context';
 import { useGameSelection } from '@/context/game-selection';
 import { GAME_DETAILS } from '@/constants/game-details';
 import { isCoachAdmin } from '@/lib/coaching';
 
 export default function ProfileScreen() {
+  const { theme } = useClutchTheme();
+  const styles = useThemeStyles(createStyles);
   const { user, session } = useAuth();
   const userId = session?.user.id;
   const [coachNameOwner, setCoachNameOwner] = useState<string>();
@@ -137,14 +140,14 @@ export default function ProfileScreen() {
             </View>
             <View style={styles.statDivider} />
             <View style={styles.statCol}>
-              <Text style={[styles.statNumber, { color: ClutchTheme.colors.primaryDark }]}>
+              <Text style={[styles.statNumber, { color: theme.colors.primaryDark }]}>
                 {demo.stats.winRate}
               </Text>
               <Text style={styles.statCaption}>Win Rate</Text>
             </View>
             <View style={styles.statDivider} />
             <View style={styles.statCol}>
-              <Text style={[styles.statNumber, { color: ClutchTheme.colors.gold }]}>
+              <Text style={[styles.statNumber, { color: theme.colors.gold }]}>
                 {demo.stats.mvpCount}
               </Text>
               <Text style={styles.statCaption}>MVP Award</Text>
@@ -157,7 +160,7 @@ export default function ProfileScreen() {
             <View style={styles.heroChipsRow}>
               {demo.favoriteCharacters.map((hero) => (
                 <View key={hero} style={styles.heroChip}>
-                  <Ionicons name="shield-checkmark" size={12} color={ClutchTheme.colors.primaryDark} />
+                  <Ionicons name="shield-checkmark" size={12} color={theme.colors.primaryDark} />
                   <Text style={styles.heroChipText}>{hero}</Text>
                 </View>
               ))}
@@ -212,7 +215,7 @@ export default function ProfileScreen() {
                 <Ionicons
                   name={item.icon as any}
                   size={20}
-                  color={ClutchTheme.colors.primaryDark}
+                  color={theme.colors.primaryDark}
                 />
               </View>
               <View style={styles.menuTextBox}>
@@ -222,7 +225,7 @@ export default function ProfileScreen() {
               <Ionicons
                 name="chevron-forward"
                 size={18}
-                color={ClutchTheme.colors.textMuted}
+                color={theme.colors.textMuted}
               />
             </TouchableOpacity>
           ))}
@@ -232,23 +235,23 @@ export default function ProfileScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: ClutchTheme.colors.background,
+    backgroundColor: theme.colors.background,
   },
   scrollContent: {
     padding: 16,
     paddingBottom: 36,
   },
   playerCard: {
-    backgroundColor: ClutchTheme.colors.white,
-    borderRadius: ClutchTheme.radius.xl,
+    backgroundColor: theme.colors.card,
+    borderRadius: theme.radius.xl,
     padding: 18,
     borderWidth: 1.5,
-    borderColor: ClutchTheme.colors.cardBorder,
+    borderColor: theme.colors.cardBorder,
     marginBottom: 24,
-    ...ClutchTheme.shadows.retro,
+    ...theme.shadows.retro,
   },
   playerCardHeader: {
     flexDirection: 'row',
@@ -259,18 +262,18 @@ const styles = StyleSheet.create({
     width: 60,
     height: 60,
     borderRadius: 30,
-    backgroundColor: ClutchTheme.colors.primaryLight,
+    backgroundColor: theme.colors.primaryLight,
     borderWidth: 2,
-    borderColor: ClutchTheme.colors.cardBorder,
+    borderColor: theme.colors.cardBorder,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 14,
-    ...ClutchTheme.shadows.subtle,
+    ...theme.shadows.subtle,
   },
   avatarLargeInitial: {
     fontSize: 28,
     fontWeight: '900',
-    color: ClutchTheme.colors.primaryDark,
+    color: theme.colors.primaryDark,
   },
   playerInfoBox: {
     flex: 1,
@@ -279,38 +282,38 @@ const styles = StyleSheet.create({
     marginBottom: 4,
     fontSize: 20,
     fontWeight: '800',
-    color: ClutchTheme.colors.text,
+    color: theme.colors.text,
   },
   rankBadge: {
     alignSelf: 'flex-start',
     marginTop: 6,
-    backgroundColor: ClutchTheme.colors.primaryLight,
+    backgroundColor: theme.colors.primaryLight,
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: ClutchTheme.colors.cardBorder,
+    borderColor: theme.colors.cardBorder,
   },
   rankBadgeText: {
     fontSize: 9,
     fontWeight: '800',
-    color: ClutchTheme.colors.primaryDark,
+    color: theme.colors.primaryDark,
   },
   gameDetailText: {
     fontSize: 12,
     fontWeight: '600',
-    color: ClutchTheme.colors.textSecondary,
+    color: theme.colors.textSecondary,
     marginBottom: 2,
   },
   teamBadgeText: {
     fontSize: 12,
     fontWeight: '700',
-    color: ClutchTheme.colors.primaryDark,
+    color: theme.colors.primaryDark,
   },
   statsBar: {
     flexDirection: 'row',
-    backgroundColor: ClutchTheme.colors.backgroundAlt,
-    borderRadius: ClutchTheme.radius.md,
+    backgroundColor: theme.colors.backgroundAlt,
+    borderRadius: theme.radius.md,
     paddingVertical: 12,
     alignItems: 'center',
     justifyContent: 'space-around',
@@ -322,18 +325,18 @@ const styles = StyleSheet.create({
   statNumber: {
     fontSize: 18,
     fontWeight: '900',
-    color: ClutchTheme.colors.text,
+    color: theme.colors.text,
   },
   statCaption: {
     fontSize: 11,
     fontWeight: '600',
-    color: ClutchTheme.colors.textMuted,
+    color: theme.colors.textMuted,
     marginTop: 2,
   },
   statDivider: {
     width: 1,
     height: 24,
-    backgroundColor: ClutchTheme.colors.cardBorderLight,
+    backgroundColor: theme.colors.cardBorderLight,
   },
   heroesSection: {
     marginBottom: 16,
@@ -341,7 +344,7 @@ const styles = StyleSheet.create({
   heroesTitle: {
     fontSize: 12,
     fontWeight: '700',
-    color: ClutchTheme.colors.textSecondary,
+    color: theme.colors.textSecondary,
     marginBottom: 6,
   },
   heroChipsRow: {
@@ -351,18 +354,18 @@ const styles = StyleSheet.create({
   heroChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: ClutchTheme.colors.primaryLight,
+    backgroundColor: theme.colors.primaryLight,
     paddingHorizontal: 10,
     paddingVertical: 5,
-    borderRadius: ClutchTheme.radius.pill,
+    borderRadius: theme.radius.pill,
     gap: 4,
     borderWidth: 1,
-    borderColor: ClutchTheme.colors.cardBorderLight,
+    borderColor: theme.colors.cardBorderLight,
   },
   heroChipText: {
     fontSize: 12,
     fontWeight: '700',
-    color: ClutchTheme.colors.primaryDark,
+    color: theme.colors.primaryDark,
   },
   cardActionsRow: {
     flexDirection: 'row',
@@ -372,26 +375,26 @@ const styles = StyleSheet.create({
   cardSecondaryBtn: {
     paddingVertical: 9,
     paddingHorizontal: 14,
-    borderRadius: ClutchTheme.radius.pill,
-    backgroundColor: ClutchTheme.colors.backgroundAlt,
+    borderRadius: theme.radius.pill,
+    backgroundColor: theme.colors.backgroundAlt,
     borderWidth: 1,
-    borderColor: ClutchTheme.colors.cardBorderLight,
+    borderColor: theme.colors.cardBorderLight,
   },
   cardSecondaryBtnText: {
     fontSize: 12,
     fontWeight: '700',
-    color: ClutchTheme.colors.textSecondary,
+    color: theme.colors.textSecondary,
   },
   cardPrimaryBtn: {
     paddingVertical: 9,
     paddingHorizontal: 18,
-    borderRadius: ClutchTheme.radius.pill,
-    backgroundColor: ClutchTheme.colors.primaryDark,
+    borderRadius: theme.radius.pill,
+    backgroundColor: theme.colors.button,
   },
   cardPrimaryBtnText: {
     fontSize: 12,
     fontWeight: '800',
-    color: ClutchTheme.colors.white,
+    color: theme.colors.onAccent,
   },
   coachingSection: {
     marginBottom: 20,
@@ -399,17 +402,17 @@ const styles = StyleSheet.create({
   menuTitle: {
     fontSize: 15,
     fontWeight: '800',
-    color: ClutchTheme.colors.primaryDark,
+    color: theme.colors.primaryDark,
     letterSpacing: 0.8,
     marginBottom: 12,
   },
   menuContainer: {
-    backgroundColor: ClutchTheme.colors.white,
-    borderRadius: ClutchTheme.radius.xl,
+    backgroundColor: theme.colors.card,
+    borderRadius: theme.radius.xl,
     borderWidth: 1.5,
-    borderColor: ClutchTheme.colors.cardBorder,
+    borderColor: theme.colors.cardBorder,
     overflow: 'hidden',
-    ...ClutchTheme.shadows.retro,
+    ...theme.shadows.retro,
   },
   menuItem: {
     flexDirection: 'row',
@@ -417,7 +420,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: 16,
     borderBottomWidth: 1,
-    borderBottomColor: ClutchTheme.colors.cardBorderLight,
+    borderBottomColor: theme.colors.cardBorderLight,
   },
   menuItemLast: {
     borderBottomWidth: 0,
@@ -426,7 +429,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: ClutchTheme.colors.primaryLight,
+    backgroundColor: theme.colors.primaryLight,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 14,
@@ -437,11 +440,11 @@ const styles = StyleSheet.create({
   menuItemTitle: {
     fontSize: 15,
     fontWeight: '800',
-    color: ClutchTheme.colors.text,
+    color: theme.colors.text,
   },
   menuItemSubtitle: {
     fontSize: 12,
-    color: ClutchTheme.colors.textMuted,
+    color: theme.colors.textMuted,
     marginTop: 2,
   },
 });

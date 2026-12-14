@@ -1,3 +1,5 @@
+import type { AppTheme } from '@/constants/theme';
+import { useClutchTheme, useThemeStyles } from '@/context/theme-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import {
@@ -13,7 +15,6 @@ import { ClutchHeader } from '@/components/clutch/header';
 import { allOptions, filter, FilterBar, gameFilterOptions } from '@/components/clutch/filter-bar';
 import { GAME_DETAILS } from '@/constants/game-details';
 import { useGameSelection } from '@/context/game-selection';
-import { ClutchTheme } from '@/constants/theme';
 
 interface TournamentItem {
   id: string;
@@ -92,6 +93,8 @@ const GAME_TOURNAMENTS = {
 } satisfies Record<keyof typeof GAME_DETAILS, TournamentItem[]>;
 
 export default function TournamentsScreen() {
+  const { theme } = useClutchTheme();
+  const styles = useThemeStyles(createStyles);
   const { activeGame: preferredGame } = useGameSelection();
   const [selectedGame, setSelectedGame] = useState<keyof typeof GAME_DETAILS>();
   const activeGame = selectedGame ?? preferredGame;
@@ -162,13 +165,13 @@ export default function TournamentsScreen() {
           <View key={item.id} style={styles.tourneyCard}>
             <View style={styles.cardHeader}>
               <View style={styles.trophyAvatar}>
-                <Ionicons name="trophy" size={24} color={ClutchTheme.colors.gold} />
+                <Ionicons name="trophy" size={24} color={theme.colors.gold} />
               </View>
               <View style={styles.titleBox}>
                 <Text style={styles.tourneyTitle}>{item.title}</Text>
                 <View style={styles.ratingRow}>
                   {Array.from({ length: item.rating }).map((_, i) => (
-                    <Ionicons key={i} name="star" size={13} color={ClutchTheme.colors.gold} />
+                    <Ionicons key={i} name="star" size={13} color={theme.colors.gold} />
                   ))}
                   <Text style={styles.ownerText}>• Organized by {item.owner}</Text>
                 </View>
@@ -182,13 +185,13 @@ export default function TournamentsScreen() {
               </View>
               <View style={styles.detailItem}>
                 <Text style={styles.detailLabel}>Entry Fee</Text>
-                <Text style={[styles.detailValue, { color: ClutchTheme.colors.success }]}>
+                <Text style={[styles.detailValue, { color: theme.colors.success }]}>
                   {item.fee}
                 </Text>
               </View>
               <View style={styles.detailItem}>
                 <Text style={styles.detailLabel}>Prize Pool</Text>
-                <Text style={[styles.detailValue, { color: ClutchTheme.colors.primaryDark }]}>
+                <Text style={[styles.detailValue, { color: theme.colors.primaryDark }]}>
                   {item.prize}
                 </Text>
               </View>
@@ -208,7 +211,7 @@ export default function TournamentsScreen() {
 
             <View style={styles.cardFooter}>
               <View style={styles.dateBox}>
-                <Ionicons name="calendar-outline" size={14} color={ClutchTheme.colors.textMuted} />
+                <Ionicons name="calendar-outline" size={14} color={theme.colors.textMuted} />
                 <Text style={styles.dateText}>{item.startDate}</Text>
               </View>
               <TouchableOpacity
@@ -225,10 +228,10 @@ export default function TournamentsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: ClutchTheme.colors.background,
+    backgroundColor: theme.colors.background,
   },
   scrollContent: {
     padding: 16,
@@ -237,17 +240,17 @@ const styles = StyleSheet.create({
   recommendedTitle: {
     fontSize: 16,
     fontWeight: '800',
-    color: ClutchTheme.colors.text,
+    color: theme.colors.text,
     marginBottom: 14,
   },
   tourneyCard: {
-    backgroundColor: ClutchTheme.colors.white,
-    borderRadius: ClutchTheme.radius.xl,
+    backgroundColor: theme.colors.card,
+    borderRadius: theme.radius.xl,
     padding: 18,
     borderWidth: 1.5,
-    borderColor: ClutchTheme.colors.cardBorder,
+    borderColor: theme.colors.cardBorder,
     marginBottom: 16,
-    ...ClutchTheme.shadows.retro,
+    ...theme.shadows.retro,
   },
   cardHeader: {
     flexDirection: 'row',
@@ -258,9 +261,9 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: ClutchTheme.colors.primaryLight,
+    backgroundColor: theme.colors.primaryLight,
     borderWidth: 1.5,
-    borderColor: ClutchTheme.colors.cardBorder,
+    borderColor: theme.colors.cardBorder,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
@@ -271,7 +274,7 @@ const styles = StyleSheet.create({
   tourneyTitle: {
     fontSize: 17,
     fontWeight: '800',
-    color: ClutchTheme.colors.text,
+    color: theme.colors.text,
   },
   ratingRow: {
     flexDirection: 'row',
@@ -281,15 +284,15 @@ const styles = StyleSheet.create({
   },
   ownerText: {
     fontSize: 11,
-    color: ClutchTheme.colors.textMuted,
+    color: theme.colors.textMuted,
     fontWeight: '600',
     marginLeft: 4,
   },
   detailsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    backgroundColor: ClutchTheme.colors.backgroundAlt,
-    borderRadius: ClutchTheme.radius.md,
+    backgroundColor: theme.colors.backgroundAlt,
+    borderRadius: theme.radius.md,
     padding: 12,
     gap: 12,
     marginBottom: 14,
@@ -299,14 +302,14 @@ const styles = StyleSheet.create({
   },
   detailLabel: {
     fontSize: 11,
-    color: ClutchTheme.colors.textSecondary,
+    color: theme.colors.textSecondary,
     fontWeight: '600',
     marginBottom: 2,
   },
   detailValue: {
     fontSize: 13,
     fontWeight: '800',
-    color: ClutchTheme.colors.text,
+    color: theme.colors.text,
   },
   cardFooter: {
     flexDirection: 'row',
@@ -320,18 +323,18 @@ const styles = StyleSheet.create({
   },
   dateText: {
     fontSize: 12,
-    color: ClutchTheme.colors.textSecondary,
+    color: theme.colors.textSecondary,
     fontWeight: '600',
   },
   joinButton: {
-    backgroundColor: ClutchTheme.colors.primaryDark,
-    borderRadius: ClutchTheme.radius.pill,
+    backgroundColor: theme.colors.button,
+    borderRadius: theme.radius.pill,
     paddingVertical: 10,
     paddingHorizontal: 22,
-    ...ClutchTheme.shadows.subtle,
+    ...theme.shadows.subtle,
   },
   joinButtonText: {
-    color: ClutchTheme.colors.white,
+    color: theme.colors.onAccent,
     fontSize: 13,
     fontWeight: '800',
   },

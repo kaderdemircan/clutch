@@ -1,3 +1,5 @@
+import type { AppTheme } from '@/constants/theme';
+import { useClutchTheme, useThemeStyles } from '@/context/theme-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -14,7 +16,6 @@ import {
 import { ClutchHeader } from '@/components/clutch/header';
 import { allOptions, filter, FilterBar, gameFilterOptions } from '@/components/clutch/filter-bar';
 import { GAME_DETAILS } from '@/constants/game-details';
-import { ClutchTheme } from '@/constants/theme';
 import { useAuth } from '@/context/auth-context';
 import { useGameSelection } from '@/context/game-selection';
 import {
@@ -47,6 +48,7 @@ function Button({ label, onPress, disabled, selected }: {
   disabled?: boolean;
   selected?: boolean;
 }) {
+  const styles = useThemeStyles(createStyles);
   return (
     <TouchableOpacity
       accessibilityRole="button"
@@ -70,6 +72,8 @@ function BookingForm({ coach, busy, now, onClose, onSubmit }: {
   onClose: () => void;
   onSubmit: (start: Date, notes: string) => void;
 }) {
+  const { theme } = useClutchTheme();
+  const styles = useThemeStyles(createStyles);
   const [today] = useState(() => new Date());
   const [day, setDay] = useState(0);
   const [time, setTime] = useState<number>();
@@ -105,7 +109,7 @@ function BookingForm({ coach, busy, now, onClose, onSubmit }: {
       <TextInput
         accessibilityLabel="Optional booking note"
         placeholder="What would you like to work on?"
-        placeholderTextColor={ClutchTheme.colors.textMuted}
+        placeholderTextColor={theme.colors.textMuted}
         style={styles.input}
         multiline
         maxLength={500}
@@ -128,6 +132,8 @@ export default function FindCoachScreen() {
 }
 
 function CoachingScreen({ userId }: { userId: string }) {
+  const { theme } = useClutchTheme();
+  const styles = useThemeStyles(createStyles);
   const { activeGame: preferredGame } = useGameSelection();
   const [selectedGame, setSelectedGame] = useState<keyof typeof GAME_DETAILS>();
   const activeGame = selectedGame ?? preferredGame;
@@ -258,7 +264,7 @@ function CoachingScreen({ userId }: { userId: string }) {
           <BookingForm coach={coach} busy={busy} now={now} onSubmit={submit}
             onClose={() => { setCoach(undefined); setMessage(undefined); }} />
         ) : loading && !data ? (
-          <ActivityIndicator accessibilityLabel="Loading coaching data" color={ClutchTheme.colors.primaryDark} />
+          <ActivityIndicator accessibilityLabel="Loading coaching data" color={theme.colors.primaryDark} />
         ) : failure ? (
           <View style={styles.coachCard}>
             <Text style={styles.recommendedTitle}>Could not load coaching data</Text>
@@ -277,12 +283,12 @@ function CoachingScreen({ userId }: { userId: string }) {
               <View key={item.id} style={styles.coachCard}>
                 <View style={styles.cardHeader}>
                   <View style={styles.coachAvatar}>
-                    <Ionicons name="school" size={24} color={ClutchTheme.colors.primaryDark} />
+                    <Ionicons name="school" size={24} color={theme.colors.primaryDark} />
                   </View>
                   <View style={styles.titleBox}>
                     <Text style={styles.coachName}>COACH · {coachingName(item.profile, 'Coach')}</Text>
                     <View style={styles.ratingRow}>
-                      <Ionicons name="star" size={13} color={ClutchTheme.colors.gold} />
+                      <Ionicons name="star" size={13} color={theme.colors.gold} />
                       <Text style={styles.gameTag}>{item.rating.toFixed(2)} · {GAME_DETAILS[item.game].short}</Text>
                     </View>
                   </View>
@@ -353,10 +359,10 @@ function CoachingScreen({ userId }: { userId: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: ClutchTheme.colors.background,
+    backgroundColor: theme.colors.background,
   },
   scrollContent: {
     padding: 16,
@@ -377,12 +383,12 @@ const styles = StyleSheet.create({
     minHeight: 44,
     paddingHorizontal: 10,
     borderWidth: 1,
-    borderColor: ClutchTheme.colors.cardBorder,
-    borderRadius: ClutchTheme.radius.pill,
-    backgroundColor: ClutchTheme.colors.white,
+    borderColor: theme.colors.cardBorder,
+    borderRadius: theme.radius.pill,
+    backgroundColor: theme.colors.card,
   },
   selected: {
-    backgroundColor: ClutchTheme.colors.primaryLight,
+    backgroundColor: theme.colors.primaryLight,
   },
   disabled: {
     opacity: 0.55,
@@ -390,9 +396,9 @@ const styles = StyleSheet.create({
   input: {
     minHeight: 84,
     borderWidth: 1,
-    borderColor: ClutchTheme.colors.cardBorder,
-    borderRadius: ClutchTheme.radius.md,
-    color: ClutchTheme.colors.text,
+    borderColor: theme.colors.cardBorder,
+    borderRadius: theme.radius.md,
+    color: theme.colors.text,
     padding: 10,
     marginVertical: 8,
     textAlignVertical: 'top',
@@ -401,27 +407,27 @@ const styles = StyleSheet.create({
     marginTop: 16,
   },
   status: {
-    color: ClutchTheme.colors.primaryDark,
+    color: theme.colors.primaryDark,
     fontWeight: '800',
     marginVertical: 8,
   },
   error: {
-    color: ClutchTheme.colors.primaryDark,
+    color: theme.colors.primaryDark,
   },
   recommendedTitle: {
     fontSize: 16,
     fontWeight: '800',
-    color: ClutchTheme.colors.text,
+    color: theme.colors.text,
     marginBottom: 14,
   },
   coachCard: {
-    backgroundColor: ClutchTheme.colors.white,
-    borderRadius: ClutchTheme.radius.xl,
+    backgroundColor: theme.colors.card,
+    borderRadius: theme.radius.xl,
     padding: 18,
     borderWidth: 1.5,
-    borderColor: ClutchTheme.colors.cardBorder,
+    borderColor: theme.colors.cardBorder,
     marginBottom: 16,
-    ...ClutchTheme.shadows.retro,
+    ...theme.shadows.retro,
   },
   cardHeader: {
     flexDirection: 'row',
@@ -432,9 +438,9 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: ClutchTheme.colors.primaryLight,
+    backgroundColor: theme.colors.primaryLight,
     borderWidth: 1.5,
-    borderColor: ClutchTheme.colors.cardBorder,
+    borderColor: theme.colors.cardBorder,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
@@ -445,7 +451,7 @@ const styles = StyleSheet.create({
   coachName: {
     fontSize: 17,
     fontWeight: '800',
-    color: ClutchTheme.colors.text,
+    color: theme.colors.text,
   },
   ratingRow: {
     flexDirection: 'row',
@@ -455,30 +461,30 @@ const styles = StyleSheet.create({
   },
   gameTag: {
     fontSize: 11,
-    color: ClutchTheme.colors.textMuted,
+    color: theme.colors.textMuted,
     fontWeight: '600',
     marginLeft: 4,
   },
   infoBox: {
-    backgroundColor: ClutchTheme.colors.backgroundAlt,
-    borderRadius: ClutchTheme.radius.md,
+    backgroundColor: theme.colors.backgroundAlt,
+    borderRadius: theme.radius.md,
     padding: 12,
     gap: 6,
     marginBottom: 10,
   },
   infoLabel: {
     fontSize: 13,
-    color: ClutchTheme.colors.textSecondary,
+    color: theme.colors.textSecondary,
     fontWeight: '600',
   },
   infoValue: {
     fontSize: 13,
     fontWeight: '800',
-    color: ClutchTheme.colors.text,
+    color: theme.colors.text,
   },
   descriptionText: {
     fontSize: 13,
-    color: ClutchTheme.colors.textSecondary,
+    color: theme.colors.textSecondary,
     lineHeight: 18,
     marginBottom: 14,
   },
@@ -489,16 +495,16 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   inviteButton: {
-    backgroundColor: ClutchTheme.colors.primaryDark,
-    borderRadius: ClutchTheme.radius.pill,
+    backgroundColor: theme.colors.button,
+    borderRadius: theme.radius.pill,
     minHeight: 44,
     justifyContent: 'center',
     paddingVertical: 10,
     paddingHorizontal: 22,
-    ...ClutchTheme.shadows.subtle,
+    ...theme.shadows.subtle,
   },
   inviteButtonText: {
-    color: ClutchTheme.colors.white,
+    color: theme.colors.onAccent,
     fontSize: 13,
     fontWeight: '800',
   },

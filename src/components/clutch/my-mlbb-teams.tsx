@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Text, View } from 'react-native';
 
-import { linkingStyles as styles } from '@/components/clutch/linking-styles';
+import { useLinkingStyles } from '@/components/clutch/linking-styles';
 import { TeamButton, TeamPage, TeamStatus, useTeamMutation } from '@/components/clutch/team-ui';
 import { useLiveTeams } from '@/hooks/use-live-teams';
 import { mlbbAction, readMyTeams } from '@/lib/mlbb-teams';
@@ -14,6 +14,7 @@ const changes = [
 ] as const;
 
 export function MyMlbbTeams() {
+  const styles = useLinkingStyles();
   const query = useLiveTeams('my-teams', readMyTeams, changes);
   const action = useTeamMutation(query.refresh);
   return (

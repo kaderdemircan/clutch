@@ -1,13 +1,16 @@
+import type { AppTheme } from '@/constants/theme';
+import { useClutchTheme, useThemeStyles } from '@/context/theme-context';
 import { Redirect, Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { PlatformPressable } from 'expo-router/react-navigation';
 import { Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ClutchTheme } from '@/constants/theme';
 import { useAuth } from '@/context/auth-context';
 
 export default function TabLayout() {
+  const { theme } = useClutchTheme();
+  const styles = useThemeStyles(createStyles);
   const insets = useSafeAreaInsets();
   const { isAuthenticated, isLoading } = useAuth();
   const bottomPadding = Math.max(insets.bottom, 10);
@@ -24,8 +27,8 @@ export default function TabLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: ClutchTheme.colors.primaryDark,
-        tabBarInactiveTintColor: ClutchTheme.colors.textMuted,
+        tabBarActiveTintColor: theme.colors.primaryDark,
+        tabBarInactiveTintColor: theme.colors.textMuted,
         tabBarStyle: [
           styles.tabBar,
           {
@@ -45,7 +48,7 @@ export default function TabLayout() {
               <Ionicons
                 name={focused ? 'home' : 'home-outline'}
                 size={22}
-                color={focused ? ClutchTheme.colors.primaryDark : (color as string)}
+                color={focused ? theme.colors.primaryDark : (color as string)}
               />
             </View>
           ),
@@ -60,7 +63,7 @@ export default function TabLayout() {
               <Ionicons
                 name={focused ? 'people' : 'people-outline'}
                 size={23}
-                color={focused ? ClutchTheme.colors.primaryDark : (color as string)}
+                color={focused ? theme.colors.primaryDark : (color as string)}
               />
             </View>
           ),
@@ -81,7 +84,7 @@ export default function TabLayout() {
               <Ionicons
                 name={focused ? 'trophy' : 'trophy-outline'}
                 size={22}
-                color={focused ? ClutchTheme.colors.primaryDark : (color as string)}
+                color={focused ? theme.colors.primaryDark : (color as string)}
               />
             </View>
           ),
@@ -96,7 +99,7 @@ export default function TabLayout() {
               <Ionicons
                 name={focused ? 'person' : 'person-outline'}
                 size={22}
-                color={focused ? ClutchTheme.colors.primaryDark : (color as string)}
+                color={focused ? theme.colors.primaryDark : (color as string)}
               />
             </View>
           ),
@@ -106,11 +109,11 @@ export default function TabLayout() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => StyleSheet.create({
   tabBar: {
-    backgroundColor: ClutchTheme.colors.white,
+    backgroundColor: theme.colors.tabBar,
     borderTopWidth: 1.5,
-    borderTopColor: ClutchTheme.colors.cardBorderLight,
+    borderTopColor: theme.colors.cardBorderLight,
     paddingTop: 8,
     ...Platform.select({
       ios: {
@@ -138,9 +141,9 @@ const styles = StyleSheet.create({
     height: 32,
     justifyContent: 'center',
     alignItems: 'center',
-    borderRadius: ClutchTheme.radius.pill,
+    borderRadius: theme.radius.pill,
   },
   activeIconContainer: {
-    backgroundColor: ClutchTheme.colors.primaryLight,
+    backgroundColor: theme.colors.primaryLight,
   },
 });

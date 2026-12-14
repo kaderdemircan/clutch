@@ -2,13 +2,16 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Alert, Text, TextInput, View } from 'react-native';
 
-import { linkingStyles as styles } from '@/components/clutch/linking-styles';
+import { useLinkingStyles } from '@/components/clutch/linking-styles';
 import { RoleChoices, TeamButton, TeamPage, TeamStatus, useTeamMutation } from '@/components/clutch/team-ui';
 import { GAME_DETAILS } from '@/constants/game-details';
+import { useClutchTheme } from '@/context/theme-context';
 import { useLiveTeams } from '@/hooks/use-live-teams';
 import { mlbbAction, readTeamDetails } from '@/lib/mlbb-teams';
 
 export default function TeamDetailsScreen() {
+  const styles = useLinkingStyles();
+  const { theme } = useClutchTheme();
   const { teamId, applicationId, created } = useLocalSearchParams<{ teamId: string; applicationId?: string; created?: string }>();
   const load = useCallback((userId: string) => readTeamDetails(teamId, userId), [teamId]);
   const changes = useMemo(() => [
@@ -74,7 +77,7 @@ export default function TeamDetailsScreen() {
               <RoleChoices options={GAME_DETAILS.mlbb.roles} selected={role ? [role] : []}
                 onChange={(next) => setRole(role === next ? '' : next)} />
               <TextInput accessibilityLabel="Application message" style={styles.input} placeholder="Application message (optional)"
-                maxLength={500} multiline value={message} onChangeText={setMessage} editable={!action.busy} />
+                placeholderTextColor={theme.colors.textMuted} maxLength={500} multiline value={message} onChangeText={setMessage} editable={!action.busy} />
               <TeamButton disabled={action.busy} onPress={() => void action.run(
                 () => mlbbAction('apply', { teamId, role, message }), 'Your application was sent.',
               )}>{action.busy ? 'Sending…' : 'Send Application'}</TeamButton>

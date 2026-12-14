@@ -132,7 +132,7 @@ Use the designated non-production Supabase test project on both phones. The Andr
 
 **iPhone, remote.** Run `npx expo start --go --tunnel ngrok` and share the QR code or Expo project link from the terminal with your testers. The default `npx expo start --go --tunnel` uses Expo’s signed tunnel. Use it after signing in on the development machine with `npx expo login`. Keep that process running and the development computer awake. When the tunnel restarts, share the new link. The tunnel carries the Expo Go bundle. Login, team data, and Realtime connect directly to Supabase from both phones. Android testers can instead use the installed standalone APK while Metro is stopped. Expo Go testing requires no paid Apple Developer membership. [Expo CLI tunnel guide](https://docs.expo.dev/more/expo-cli/) · [Expo Go installation](https://expo.dev/go)
 
-**Auth and permissions.** Both native platforms use SecureStore for the CLUTCH session. Each friend signs in inside the app they are testing. If email confirmation is enabled in Supabase, confirm in the browser, then return to CLUTCH and sign in with the email and password. In Supabase Auth URL Configuration, use the project's existing reachable Site URL rather than a localhost link for friends testing remotely. The current native app sends password-reset emails and has no in-app recovery callback. Signup confirmation and regular password sign-in can be tested without a native deep link. [Supabase redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls) · [Expo SecureStore](https://docs.expo.dev/versions/v58.0.0/sdk/securestore/)
+**Auth and permissions.** Each friend signs in with their own account. CLUTCH stores the native session in SecureStore. Configure email redirects before testing confirmation or password recovery in a preview build. See [Authentication setup](#authentication-setup).
 
 **MLBB launcher.** On iPhone, use the home screen or the App Store listing to open MLBB. Android preview builds contain Android's package visibility entries for the global and US MLBB packages. If Expo Go falls back to the store, switch to the game manually and return to CLUTCH. The team workflow uses in-app Realtime notifications and needs no push permissions. [Expo IntentLauncher](https://docs.expo.dev/versions/v58.0.0/sdk/intent-launcher/)
 
@@ -176,3 +176,28 @@ This version uses manually entered League of Legends and Valorant profiles. A fu
 6. Before class, confirm the Resend sender reaches your inbox, test resending after a minute, test an expired code after ten minutes, and try sending with the phone offline to verify the error state.
 
 [Supabase Edge Function email example](https://supabase.com/docs/guides/functions/examples/send-emails) · [Expo IntentLauncher reference](https://docs.expo.dev/versions/v58.0.0/sdk/intent-launcher/)
+
+
+## Authentication setup
+
+In Supabase **Authentication → URL Configuration**, keep the project’s Site URL pointed to its reachable web origin. Add these exact native redirect URLs under **Redirect URLs**:
+
+- `clutch://auth-callback?flow=confirmation`
+- `clutch://auth-callback?flow=recovery`
+
+For web, add the same callback path and query values under each trusted deployment origin, for example `https://YOUR-APP-HOST/auth-callback?flow=recovery`. Use the actual web origin and port for local testing. The `clutch` scheme is already declared in `app.json`. Use a preview or development build to test the native callback.
+
+Keep the Supabase confirmation and recovery email templates linked to `{{ .ConfirmationURL }}`. For external test users, configure custom SMTP in Supabase so the project can send to their addresses. The app uses PKCE. Request the email and open the link in the same CLUTCH installation or web browser profile. A password reset link opens the new-password form. CLUTCH returns the player to sign-in after the password is saved.
+
+### Enabling Google and Discord later
+
+| Provider | Credentials | Redirect to register with the provider |
+| --- | --- | --- |
+| Google | OAuth 2.0 Web application Client ID and Client Secret. Configure the Google consent screen and test users when applicable. | Authorized redirect URI `https://<project-ref>.supabase.co/auth/v1/callback` |
+| Discord | OAuth2 Client ID and Client Secret from the Discord Developer Portal. | OAuth2 redirect `https://<project-ref>.supabase.co/auth/v1/callback` |
+
+1. Copy the exact callback URL shown for each provider in **Supabase → Authentication → Sign In / Providers**. Use that URL in the provider portal, including the project's custom auth domain if applicable.
+2. Enable each provider in Supabase and enter its own Client ID and Client Secret there. Keep secrets out of the app, Expo public environment variables, and Git.
+3. In the future OAuth implementation, register a separate app return route such as `clutch://oauth-callback` in the Supabase redirect allowlist and add the corresponding Expo Router screen. For web, allow the equivalent HTTPS return URL. Pass the app return URL as Supabase's `redirectTo`, complete the PKCE code exchange on that route, and test both providers on an installed build before enabling the buttons.
+
+[Supabase redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls) · [Mobile deep linking](https://supabase.com/docs/guides/auth/native-mobile-deep-linking) · [Google setup](https://supabase.com/docs/guides/auth/social-login/auth-google) · [Discord setup](https://supabase.com/docs/guides/auth/social-login/auth-discord) · [Custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp)

@@ -1,9 +1,9 @@
-import { router } from 'expo-router';
+import type { AppTheme } from '@/constants/theme';
+import { useClutchTheme, useThemeStyles } from '@/context/theme-context';
 import { Ionicons } from '@expo/vector-icons';
 import { type ComponentRef, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Keyboard,
   KeyboardAvoidingView,
   type LayoutChangeEvent,
@@ -17,12 +17,15 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ClutchTheme } from '@/constants/theme';
 import { type SupportedGame, useAuth } from '@/context/auth-context';
 import { gameFilterOptions } from '@/components/clutch/filter-bar';
-import { linkingStyles } from '@/components/clutch/linking-styles';
+import { useLinkingStyles } from '@/components/clutch/linking-styles';
+import { authMessage, isValidEmail, MIN_PASSWORD_LENGTH } from '@/lib/auth';
 
 export default function LoginScreen() {
+  const { theme } = useClutchTheme();
+  const styles = useThemeStyles(createStyles);
+  const linkingStyles = useLinkingStyles();
   const insets = useSafeAreaInsets();
   const { signIn, signUp, resetPassword } = useAuth();
   const scrollViewRef = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -34,6 +37,7 @@ export default function LoginScreen() {
   const [isRegister, setIsRegister] = useState(false);
   const [game, setGame] = useState<SupportedGame>();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [feedback, setFeedback] = useState<{ message: string; error: boolean }>();
 
   // Android can focus the input before the keyboard reduces the scroll viewport.
   const keepFocusedFieldVisible = (event: LayoutChangeEvent) => {
@@ -53,163 +57,72 @@ export default function LoginScreen() {
     });
   };
 
-  // Validate email format
-  const isValidEmail = (str: string) => {
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(str.trim());
-  };
+  const submission = useRef(false);
 
-  const handleAuth = async () => {
-    const trimmedEmail = email.trim();
-
-    // 1. Validation checks
-    if (!trimmedEmail) {
-      Alert.alert('Email Required', 'Please enter your email address to continue.');
-      return;
-    }
-
-    if (!isValidEmail(trimmedEmail)) {
-      Alert.alert(
-        'Invalid Email',
-        'Please enter a valid email address (e.g. player@clutch.gg).'
-      );
-      return;
-    }
-
-    if (!password) {
-      Alert.alert('Password Required', 'Please enter your password.');
-      return;
-    }
-
-    if (password.length < 6) {
-      Alert.alert(
-        'Password Too Short',
-        'Your password must be at least 6 characters long.'
-      );
-      return;
-    }
-
+  async function submit(action: () => Promise<void>) {
+    if (submission.current) return;
+    submission.current = true;
     setIsSubmitting(true);
-
+    setFeedback(undefined);
     try {
-      if (isRegister) {
-        if (!game) {
-          Alert.alert('Game Required', 'Choose MLBB, LoL or Valorant to create your account.');
-          return;
-        }
-        // Registration flow
-        const { error, needsEmailConfirmation } = await signUp(
-          trimmedEmail,
-          password,
-          username.trim() || undefined,
-          game
-        );
-
-        if (error) {
-          const msg = error.message.toLowerCase();
-          if (msg.includes('already registered') || msg.includes('user already exists')) {
-            Alert.alert(
-              'Account Exists',
-              'An account with this email already exists. Please switch to Login.'
-            );
-          } else if (msg.includes('weak') || msg.includes('password')) {
-            Alert.alert('Weak Password', error.message);
-          } else {
-            Alert.alert('Registration Failed', error.message);
-          }
-          return;
-        }
-
-        if (needsEmailConfirmation) {
-          Alert.alert(
-            'Check Your Inbox',
-            `A confirmation email was sent to ${trimmedEmail}. Please verify your email before logging in.`,
-            [
-              {
-                text: 'Go to Login',
-                onPress: () => {
-                  setIsRegister(false);
-                  setPassword('');
-                },
-              },
-            ]
-          );
-        } else {
-          // Immediately logged in
-          router.replace('/(tabs)');
-        }
-      } else {
-        // Sign-in flow
-        const { error } = await signIn(trimmedEmail, password);
-
-        if (error) {
-          const msg = error.message.toLowerCase();
-          if (msg.includes('invalid login credentials') || msg.includes('invalid_grant')) {
-            Alert.alert(
-              'Authentication Failed',
-              'Invalid email or password. Please check your credentials and try again.'
-            );
-          } else if (msg.includes('email not confirmed')) {
-            Alert.alert(
-              'Email Not Confirmed',
-              'Please check your email and click the confirmation link before logging in.'
-            );
-          } else {
-            Alert.alert('Login Error', error.message);
-          }
-          return;
-        }
-
-        // Successfully authenticated
-        router.replace('/(tabs)');
-      }
-    } catch (err: any) {
-      Alert.alert(
-        'Network Error',
-        err?.message || 'Unable to connect to the authentication server. Please check your network.'
-      );
+      await action();
     } finally {
+      submission.current = false;
       setIsSubmitting(false);
     }
+  }
+
+  const handleAuth = () => {
+    if (submission.current) return;
+    const address = email.trim();
+    if (!isValidEmail(address)) {
+      setFeedback({ error: true, message: 'Enter a valid email address.' });
+      return;
+    }
+    if (!password || (isRegister && password.length < MIN_PASSWORD_LENGTH)) {
+      setFeedback({ error: true, message: isRegister
+        ? `Use at least ${MIN_PASSWORD_LENGTH} characters.` : 'Enter your password.' });
+      return;
+    }
+
+    if (isRegister) {
+      if (!game) {
+        setFeedback({ error: true, message: 'Choose MLBB, LoL or Valorant to create your account.' });
+        return;
+      }
+      void submit(async () => {
+        const { error, needsEmailConfirmation } = await signUp(address, password, username.trim() || undefined, game);
+        if (error) {
+          setFeedback({ error: true, message: authMessage(error) });
+        } else if (needsEmailConfirmation) {
+          setIsRegister(false);
+          setPassword('');
+          setFeedback({ error: false, message: 'Check your inbox. If confirmation is needed, open the email link on this device to finish signing up.' });
+        }
+      });
+    } else {
+      void submit(async () => {
+        const { error } = await signIn(address, password);
+        if (error) setFeedback({ error: true, message: authMessage(error) });
+      });
+    }
   };
 
-  const handleForgotPassword = async () => {
-    const trimmedEmail = email.trim();
-    if (!trimmedEmail) {
-      Alert.alert(
-        'Email Required',
-        'Please enter your account email in the Email field above, then tap "Forgot password?".'
-      );
+  const handleForgotPassword = () => {
+    if (submission.current) return;
+    const address = email.trim();
+    if (!isValidEmail(address)) {
+      setFeedback({ error: true, message: 'Enter your account email above, then tap Forgot password.' });
       return;
     }
-
-    if (!isValidEmail(trimmedEmail)) {
-      Alert.alert('Invalid Email', 'Please enter a valid email address.');
-      return;
-    }
-
-    setIsSubmitting(true);
-    try {
-      const { error } = await resetPassword(trimmedEmail);
+    void submit(async () => {
+      const { error } = await resetPassword(address);
       if (error) {
-        Alert.alert('Reset Failed', error.message);
+        setFeedback({ error: true, message: authMessage(error) });
       } else {
-        Alert.alert(
-          'Password Reset Sent',
-          `If an account exists for ${trimmedEmail}, a password reset link has been dispatched to your email.`
-        );
+        setFeedback({ error: false, message: 'Check your inbox. If an account exists for this address, open the password reset link on this device.' });
       }
-    } catch (err: any) {
-      Alert.alert('Error', err?.message || 'Could not send reset password email.');
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const handleSocialLogin = (provider: 'Google' | 'Discord') => {
-    Alert.alert(
-      `${provider} Sign-In Not Configured`,
-      `${provider} OAuth is not enabled in your Supabase backend yet.\n\nTo enable it, navigate to your Supabase Dashboard -> Authentication -> Providers, and configure your ${provider} Client ID and Secret.`
-    );
+    });
   };
 
   return (
@@ -238,7 +151,7 @@ export default function LoginScreen() {
           {/* Brand Header */}
           <View style={styles.brandContainer}>
             <View style={styles.logoBadge}>
-              <Ionicons name="star" size={24} color={ClutchTheme.colors.primaryDark} />
+              <Ionicons name="star" size={24} color={theme.colors.primaryDark} />
             </View>
             <Text style={styles.brandTitle}>CLUTCH</Text>
             <Text style={styles.welcomeSubtitle}>
@@ -251,20 +164,20 @@ export default function LoginScreen() {
           <View style={styles.socialButtonsContainer}>
             <TouchableOpacity
               style={styles.socialButton}
-              onPress={() => handleSocialLogin('Google')}
-              activeOpacity={0.8}
-              disabled={isSubmitting}>
+              accessibilityRole="button"
+              accessibilityState={{ disabled: true }}
+              disabled>
               <Ionicons name="logo-google" size={18} color="#EA4335" />
-              <Text style={styles.socialButtonText}>Continue with Google</Text>
+              <Text style={styles.socialButtonText}>Google · Coming Soon</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
               style={styles.socialButton}
-              onPress={() => handleSocialLogin('Discord')}
-              activeOpacity={0.8}
-              disabled={isSubmitting}>
+              accessibilityRole="button"
+              accessibilityState={{ disabled: true }}
+              disabled>
               <Ionicons name="logo-discord" size={18} color="#5865F2" />
-              <Text style={styles.socialButtonText}>Continue with Discord</Text>
+              <Text style={styles.socialButtonText}>Discord · Coming Soon</Text>
             </TouchableOpacity>
           </View>
 
@@ -296,13 +209,13 @@ export default function LoginScreen() {
                   <Ionicons
                     name="person-outline"
                     size={18}
-                    color={ClutchTheme.colors.textMuted}
+                    color={theme.colors.textMuted}
                     style={styles.inputIcon}
                   />
                   <TextInput
                     style={styles.textInput}
                     placeholder="e.g. NeonClutch"
-                    placeholderTextColor={ClutchTheme.colors.textMuted}
+                    placeholderTextColor={theme.colors.textMuted}
                     value={username}
                     onChangeText={setUsername}
                     autoCapitalize="none"
@@ -319,15 +232,17 @@ export default function LoginScreen() {
                 <Ionicons
                   name="mail-outline"
                   size={18}
-                  color={ClutchTheme.colors.textMuted}
+                  color={theme.colors.textMuted}
                   style={styles.inputIcon}
                 />
                 <TextInput
                   style={styles.textInput}
                   placeholder="player@clutch.gg"
-                  placeholderTextColor={ClutchTheme.colors.textMuted}
+                  placeholderTextColor={theme.colors.textMuted}
                   value={email}
                   onChangeText={setEmail}
+                  accessibilityLabel="Email"
+                  autoComplete="email"
                   keyboardType="email-address"
                   autoCapitalize="none"
                   autoCorrect={false}
@@ -343,16 +258,19 @@ export default function LoginScreen() {
                 <Ionicons
                   name="lock-closed-outline"
                   size={18}
-                  color={ClutchTheme.colors.textMuted}
+                  color={theme.colors.textMuted}
                   style={styles.inputIcon}
                 />
                 <TextInput
                   style={styles.textInput}
-                  placeholder="Min. 6 characters"
-                  placeholderTextColor={ClutchTheme.colors.textMuted}
+                  accessibilityLabel="Password"
+                  autoComplete={isRegister ? "new-password" : "current-password"}
+                  placeholder={isRegister ? `Min. ${MIN_PASSWORD_LENGTH} characters` : "Enter your password"}
+                  placeholderTextColor={theme.colors.textMuted}
                   value={password}
                   onChangeText={setPassword}
                   secureTextEntry
+                  onSubmitEditing={handleAuth}
                   autoCapitalize="none"
                   editable={!isSubmitting}
                 />
@@ -370,6 +288,15 @@ export default function LoginScreen() {
               </TouchableOpacity>
             )}
 
+            {feedback && (
+              <Text
+                accessibilityRole={feedback.error ? 'alert' : undefined}
+                accessibilityLiveRegion="polite"
+                style={feedback.error ? linkingStyles.error : linkingStyles.description}>
+                {feedback.message}
+              </Text>
+            )}
+
             {/* Action Button */}
             <TouchableOpacity
               style={[styles.loginButton, isSubmitting && styles.buttonDisabled]}
@@ -377,7 +304,7 @@ export default function LoginScreen() {
               activeOpacity={0.8}
               disabled={isSubmitting}>
               {isSubmitting ? (
-                <ActivityIndicator color={ClutchTheme.colors.white} />
+                <ActivityIndicator color={theme.colors.onAccent} />
               ) : (
                 <Text style={styles.loginButtonText}>
                   {isRegister ? 'CREATE ACCOUNT' : 'LOGIN'}
@@ -390,6 +317,7 @@ export default function LoginScreen() {
               style={styles.toggleRegisterButton}
               onPress={() => {
                 setIsRegister((prev) => !prev);
+                setFeedback(undefined);
               }}
               disabled={isSubmitting}
               activeOpacity={0.7}>
@@ -412,10 +340,10 @@ export default function LoginScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: ClutchTheme.colors.background,
+    backgroundColor: theme.colors.background,
   },
   innerContainer: {
     flex: 1,
@@ -445,30 +373,30 @@ const styles = StyleSheet.create({
     width: 54,
     height: 54,
     borderRadius: 27,
-    backgroundColor: ClutchTheme.colors.primaryLight,
+    backgroundColor: theme.colors.primaryLight,
     borderWidth: 2,
-    borderColor: ClutchTheme.colors.cardBorder,
+    borderColor: theme.colors.cardBorder,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 12,
-    ...ClutchTheme.shadows.retro,
+    ...theme.shadows.retro,
   },
   brandTitle: {
     fontSize: 34,
     fontWeight: '900',
-    color: ClutchTheme.colors.primaryDark,
+    color: theme.colors.primaryDark,
     letterSpacing: 2,
   },
   welcomeSubtitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: ClutchTheme.colors.text,
+    color: theme.colors.text,
     marginTop: 4,
   },
   mottoText: {
     fontSize: 13,
     fontWeight: '600',
-    color: ClutchTheme.colors.textMuted,
+    color: theme.colors.textMuted,
     marginTop: 2,
   },
   socialButtonsContainer: {
@@ -479,18 +407,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: ClutchTheme.colors.white,
-    borderRadius: ClutchTheme.radius.pill,
+    backgroundColor: theme.colors.card,
+    borderRadius: theme.radius.pill,
     borderWidth: 1.5,
-    borderColor: ClutchTheme.colors.cardBorder,
+    borderColor: theme.colors.cardBorder,
     paddingVertical: 12,
     gap: 10,
-    ...ClutchTheme.shadows.retro,
+    ...theme.shadows.retro,
   },
   socialButtonText: {
     fontSize: 14,
     fontWeight: '800',
-    color: ClutchTheme.colors.text,
+    color: theme.colors.text,
   },
   dividerRow: {
     flexDirection: 'row',
@@ -501,20 +429,20 @@ const styles = StyleSheet.create({
   dividerLine: {
     flex: 1,
     height: 1,
-    backgroundColor: ClutchTheme.colors.cardBorderLight,
+    backgroundColor: theme.colors.divider,
   },
   dividerText: {
     fontSize: 12,
-    color: ClutchTheme.colors.textMuted,
+    color: theme.colors.textMuted,
     fontWeight: '600',
   },
   formContainer: {
-    backgroundColor: ClutchTheme.colors.white,
-    borderRadius: ClutchTheme.radius.xl,
+    backgroundColor: theme.colors.card,
+    borderRadius: theme.radius.xl,
     padding: 20,
     borderWidth: 1.5,
-    borderColor: ClutchTheme.colors.cardBorder,
-    ...ClutchTheme.shadows.retro,
+    borderColor: theme.colors.cardBorder,
+    ...theme.shadows.retro,
   },
   inputGroup: {
     marginBottom: 14,
@@ -522,16 +450,16 @@ const styles = StyleSheet.create({
   inputLabel: {
     fontSize: 13,
     fontWeight: '800',
-    color: ClutchTheme.colors.text,
+    color: theme.colors.text,
     marginBottom: 6,
   },
   inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: ClutchTheme.colors.backgroundAlt,
+    backgroundColor: theme.colors.input,
     borderWidth: 1,
-    borderColor: ClutchTheme.colors.cardBorderLight,
-    borderRadius: ClutchTheme.radius.md,
+    borderColor: theme.colors.cardBorderLight,
+    borderRadius: theme.radius.md,
     paddingHorizontal: 12,
     height: 46,
   },
@@ -541,7 +469,7 @@ const styles = StyleSheet.create({
   textInput: {
     flex: 1,
     fontSize: 14,
-    color: ClutchTheme.colors.text,
+    color: theme.colors.text,
     fontWeight: '600',
   },
   forgotPassButton: {
@@ -551,16 +479,16 @@ const styles = StyleSheet.create({
   forgotPassText: {
     fontSize: 13,
     fontWeight: '700',
-    color: ClutchTheme.colors.secondary,
+    color: theme.colors.secondary,
   },
   loginButton: {
-    backgroundColor: ClutchTheme.colors.primaryDark,
-    borderRadius: ClutchTheme.radius.pill,
+    backgroundColor: theme.colors.button,
+    borderRadius: theme.radius.pill,
     paddingVertical: 14,
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: 48,
-    ...ClutchTheme.shadows.subtle,
+    ...theme.shadows.subtle,
   },
   buttonDisabled: {
     opacity: 0.7,
@@ -568,7 +496,7 @@ const styles = StyleSheet.create({
   loginButtonText: {
     fontSize: 15,
     fontWeight: '900',
-    color: ClutchTheme.colors.white,
+    color: theme.colors.onAccent,
     letterSpacing: 1,
   },
   toggleRegisterButton: {
@@ -577,11 +505,11 @@ const styles = StyleSheet.create({
   },
   toggleRegisterText: {
     fontSize: 13,
-    color: ClutchTheme.colors.textSecondary,
+    color: theme.colors.textSecondary,
     fontWeight: '500',
   },
   linkBold: {
     fontWeight: '800',
-    color: ClutchTheme.colors.secondary,
+    color: theme.colors.secondary,
   },
 });

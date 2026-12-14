@@ -1,11 +1,11 @@
+import { useClutchTheme } from '@/context/theme-context';
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Platform, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
-import { linkingStyles as styles } from '@/components/clutch/linking-styles';
+import { useLinkingStyles } from '@/components/clutch/linking-styles';
 import { GAME_DETAILS, parseGameId } from '@/constants/game-details';
-import { ClutchTheme } from '@/constants/theme';
 import type { SupportedGame } from '@/context/auth-context';
 import { useGameSelection } from '@/context/game-selection';
 
@@ -48,8 +48,9 @@ async function openMobileLegends() {
 export function GameLinkFlow({ game, gameName, onBusy }: {
   game: SupportedGame; gameName: string; onBusy: (busy: boolean) => void;
 }) {
+  const { theme } = useClutchTheme();
   const { profiles, loading, save } = useGameSelection();
-  if (loading) return <ActivityIndicator color={ClutchTheme.colors.primaryDark} />;
+  if (loading) return <ActivityIndicator color={theme.colors.primaryDark} />;
   const saved = profiles.find((profile) => profile.game === game);
   return <GameIdForm game={game} gameName={gameName} initialId={saved?.id ?? ''}
     initialRole={saved?.role} initialRank={saved?.rank} onBusy={onBusy} onSave={save} />;
@@ -60,6 +61,8 @@ function GameIdForm({ game, gameName, initialId, initialRole, initialRank, onBus
   onBusy: (busy: boolean) => void;
   onSave: (profile: { game: SupportedGame; id: string; role?: string; rank?: string }) => Promise<void>;
 }) {
+  const { theme } = useClutchTheme();
+  const styles = useLinkingStyles();
   const [id, setId] = useState(initialId);
   const [rank, setRank] = useState(initialRank ?? '');
   const [role, setRole] = useState(initialRole);
@@ -103,7 +106,7 @@ function GameIdForm({ game, gameName, initialId, initialRole, initialRank, onBus
       )}
       <Text style={styles.label}>{label}</Text>
       <TextInput accessibilityLabel={label} style={styles.input} value={id} onChangeText={setId}
-        editable={!working} placeholder={details.placeholder} placeholderTextColor={ClutchTheme.colors.textMuted}
+        editable={!working} placeholder={details.placeholder} placeholderTextColor={theme.colors.textMuted}
         maxLength={40} autoCapitalize="none" autoCorrect={false} onSubmitEditing={() => void submit()} />
       {game === 'mlbb' && (
         <>
@@ -124,7 +127,7 @@ function GameIdForm({ game, gameName, initialId, initialRole, initialRank, onBus
       {!!error && <Text style={styles.error} accessibilityRole="alert">{error}</Text>}
       <TouchableOpacity accessibilityRole="button" style={[styles.button, working && styles.disabled]}
         disabled={working} onPress={() => void submit()}>
-        {working ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Continue to {details.short}</Text>}
+        {working ? <ActivityIndicator color={theme.colors.onAccent} /> : <Text style={styles.buttonText}>Continue to {details.short}</Text>}
       </TouchableOpacity>
     </View>
   );

@@ -1,8 +1,10 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Session, User as SupabaseUser } from '@supabase/supabase-js';
 
+import { AppState, Platform } from 'react-native';
+import { authCallbackUrl, MIN_PASSWORD_LENGTH } from '@/lib/auth';
 import { saveProfileAvatar } from '@/lib/profile-avatar';
-import { getSupabase, isSupabaseConfigured } from '@/lib/supabase';
+import { authStorage, getSupabase, isSupabaseConfigured } from '@/lib/supabase';
 
 export type SupportedGame = 'mlbb' | 'lol' | 'valorant';
 
@@ -129,280 +131,220 @@ export interface AppUser {
   avatarUrl?: string | null;
 }
 
+type AuthResult = { error: Error | null };
+
 interface AuthContextType {
   isAuthenticated: boolean;
   isLoading: boolean;
+  needsPasswordReset: boolean;
   user: AppUser | null;
   session: Session | null;
-  signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
+  signIn: (email: string, password: string) => Promise<AuthResult>;
   signUp: (
-    email: string,
-    password: string,
-    username: string | undefined,
-    initialGame: SupportedGame
-  ) => Promise<{ error: Error | null; needsEmailConfirmation?: boolean }>;
+    email: string, password: string, username: string | undefined, initialGame: SupportedGame,
+  ) => Promise<AuthResult & { needsEmailConfirmation?: boolean }>;
   signOut: () => Promise<void>;
-  resetPassword: (email: string) => Promise<{ error: Error | null }>;
+  resetPassword: (email: string) => Promise<AuthResult>;
+  consumeAuthCode: (code: string, flow: 'confirmation' | 'recovery') => Promise<AuthResult>;
+  finishPasswordReset: (password: string) => Promise<AuthResult>;
   updateAvatar: (image: ArrayBuffer | null) => Promise<void>;
-  login: (email?: string) => void;
-  logout: () => void;
 }
 
-const AuthContext = createContext<AuthContextType>({
-  isAuthenticated: false,
-  isLoading: true,
-  user: null,
-  session: null,
-  signIn: async () => ({ error: null }),
-  signUp: async () => ({ error: null }),
-  signOut: async () => {},
-  resetPassword: async () => ({ error: null }),
-  updateAvatar: async () => { throw new Error('Sign in to change your profile photo.'); },
-  login: () => {},
-  logout: () => {},
-});
+const AuthContext = createContext<AuthContextType | null>(null);
+const recoveryKey = 'clutch.auth.recovery';
+
+function asError(error: unknown) {
+  return error instanceof Error ? error : new Error('Authentication failed. Please try again.');
+}
+
+function fallbackUser(user: SupabaseUser): AppUser {
+  return {
+    id: user.id,
+    name: user.user_metadata?.display_name || user.email?.split('@')[0] || 'Player',
+    email: user.email ?? '',
+  };
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isLoading, setIsLoading] = useState(isSupabaseConfigured);
+  const [needsPasswordReset, setNeedsPasswordReset] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
-  const [user, setUser] = useState<AppUser | null>(null);
+  const [profile, setProfile] = useState<AppUser | null>(null);
+  const exchange = useRef<{ code: string; flow: string; promise: Promise<AuthResult> }>(undefined);
+  const exchanging = useRef(false);
+  const recoveryRequired = useRef(false);
+  const recoveryEvent = useRef(false);
 
-  // Helper to sync user profile with Supabase PostgreSQL database
-  const syncProfile = async (supabaseUser: SupabaseUser) => {
-    try {
-      const email = supabaseUser.email ?? '';
-      const fallbackName = email ? email.split('@')[0] : 'Player';
+  const requireRecovery = useCallback((required: boolean) => {
+    recoveryRequired.current = required;
+    setNeedsPasswordReset(required);
+  }, []);
+  const appSession = needsPasswordReset ? null : session;
+  const userId = appSession?.user.id;
+  const email = appSession?.user.email ?? '';
+  const user = appSession ? (profile?.id === userId ? profile : fallbackUser(appSession.user)) : null;
 
-      // 1. Fetch profile from public.profiles
-      const { data: profile } = await getSupabase()
-        .from('profiles')
-        .select('*')
-        .eq('id', supabaseUser.id)
-        .maybeSingle();
-
-      if (profile) {
-        setUser({
-          id: supabaseUser.id,
-          name: profile.display_name || profile.username || fallbackName,
-          email,
-          avatarUrl: profile.avatar_url,
-        });
-      } else {
-        // Create profile row if it doesn't exist yet
-        const username =
-          (supabaseUser.user_metadata?.username as string) || fallbackName.toLowerCase();
-        const displayName =
-          (supabaseUser.user_metadata?.display_name as string) || fallbackName;
-
-        await getSupabase().from('profiles').upsert({
-          id: supabaseUser.id,
-          username,
-          display_name: displayName,
-        });
-
-        setUser({
-          id: supabaseUser.id,
-          name: displayName,
-          email,
-        });
-      }
-
-    } catch (err) {
-      console.warn('Profile synchronization error:', err);
-      // Fallback local user
-      setUser({
-        id: supabaseUser.id,
-        name: supabaseUser.email ? supabaseUser.email.split('@')[0] : 'Player',
-        email: supabaseUser.email ?? 'player@clutch.gg',
-      });
-    }
-  };
-
-  // Restore session on app launch
   useEffect(() => {
     if (!isSupabaseConfigured()) return;
 
     const supabase = getSupabase();
-    let isMounted = true;
-
-    async function restoreSession() {
-      try {
-        const { data: { session: initialSession }, error } = await supabase.auth.getSession();
-        if (error) {
-          console.warn('Supabase getSession error:', error.message);
-        }
-
-        if (initialSession?.user && isMounted) {
-          setSession(initialSession);
-          setIsAuthenticated(true);
-          await syncProfile(initialSession.user);
-        }
-      } catch (err) {
-        console.warn('Failed to restore session:', err);
-      } finally {
-        if (isMounted) {
+    let active = true;
+    const recovery = authStorage.getItem(recoveryKey).catch(() => null);
+    const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      if (!active) return;
+      if (event === 'INITIAL_SESSION') {
+        void recovery.then((saved) => {
+          if (!active) return;
+          requireRecovery(!!nextSession && saved === 'required');
+          setSession(nextSession);
           setIsLoading(false);
-        }
+        });
+        return;
       }
-    }
-
-    restoreSession();
-
-    // Listen for auth state changes (sign in, sign out, token refresh)
-    const { data: authListener } = supabase.auth.onAuthStateChange(
-      async (event, newSession) => {
-        if (!isMounted) return;
-
-        setSession(newSession);
-
-        if (newSession?.user) {
-          setIsAuthenticated(true);
-          await syncProfile(newSession.user);
-        } else if (event === 'SIGNED_OUT') {
-          setIsAuthenticated(false);
-          setUser(null);
-        }
-
-        setIsLoading(false);
+      if (event === 'PASSWORD_RECOVERY') {
+        recoveryEvent.current = true;
+        requireRecovery(true);
       }
-    );
+      if (event === 'SIGNED_OUT') {
+        requireRecovery(false);
+        setProfile(null);
+        void authStorage.removeItem(recoveryKey).catch(() => {});
+      }
+      setSession(nextSession);
+    });
+
+    const appState = Platform.OS === 'web' ? undefined : AppState.addEventListener('change', (state) => {
+      if (state === 'active') void supabase.auth.startAutoRefresh();
+      else void supabase.auth.stopAutoRefresh();
+    });
 
     return () => {
-      isMounted = false;
-      authListener.subscription.unsubscribe();
+      active = false;
+      listener.subscription.unsubscribe();
+      appState?.remove();
     };
-  }, []);
+  }, [requireRecovery]);
 
-  // Real Email & Password Sign In
-  const signIn = async (email: string, password: string): Promise<{ error: Error | null }> => {
+  useEffect(() => {
+    if (!userId) return;
+    const controller = new AbortController();
+    void getSupabase().from('profiles').select('username,display_name,avatar_url')
+      .eq('id', userId).abortSignal(controller.signal).maybeSingle().then(({ data }) => {
+        if (!controller.signal.aborted && data) {
+          setProfile({
+            id: userId,
+            name: data.display_name || data.username || 'Player',
+            email,
+            avatarUrl: data.avatar_url,
+          });
+        }
+      });
+    return () => controller.abort();
+  }, [userId, email]);
+
+  async function signIn(email: string, password: string): Promise<AuthResult> {
     try {
-      const { data, error } = await getSupabase().auth.signInWithPassword({
+      const { data, error } = await getSupabase().auth.signInWithPassword({ email: email.trim(), password });
+      return { error: error ?? (data.session ? null : new Error('No session was created. Please try signing in again.')) };
+    } catch (error) {
+      return { error: asError(error) };
+    }
+  }
+
+  async function signUp(email: string, password: string, username: string | undefined, initialGame: SupportedGame) {
+    try {
+      const name = username?.trim() || email.trim().split('@')[0];
+      const { data, error } = await getSupabase().auth.signUp({
         email: email.trim(),
         password,
-      });
-
-      if (error) {
-        return { error: new Error(error.message) };
-      }
-
-      if (data.session && data.user) {
-        setSession(data.session);
-        setIsAuthenticated(true);
-        await syncProfile(data.user);
-      }
-
-      return { error: null };
-    } catch (err: any) {
-      return { error: new Error(err?.message || 'Login failed') };
-    }
-  };
-
-  // Real User Registration
-  const signUp = async (
-    email: string,
-    password: string,
-    username: string | undefined,
-    initialGame: SupportedGame
-  ): Promise<{ error: Error | null; needsEmailConfirmation?: boolean }> => {
-    try {
-      const trimmedEmail = email.trim();
-      const autoUsername = username?.trim() || trimmedEmail.split('@')[0];
-
-      const { data, error } = await getSupabase().auth.signUp({
-        email: trimmedEmail,
-        password,
         options: {
-          data: {
-            username: autoUsername,
-            display_name: autoUsername,
-            initial_game: initialGame,
-          },
+          emailRedirectTo: authCallbackUrl('confirmation'),
+          data: { username: name, display_name: name, initial_game: initialGame },
         },
       });
-
-      if (error) {
-        return { error: new Error(error.message), needsEmailConfirmation: false };
-      }
-
-      const needsConfirmation = !data.session;
-
-      if (data.session && data.user) {
-        setSession(data.session);
-        setIsAuthenticated(true);
-        await syncProfile(data.user);
-      }
-
-      return { error: null, needsEmailConfirmation: needsConfirmation };
-    } catch (err: any) {
-      return { error: new Error(err?.message || 'Registration failed'), needsEmailConfirmation: false };
+      return { error, needsEmailConfirmation: !error && !data.session };
+    } catch (error) {
+      return { error: asError(error) };
     }
-  };
+  }
 
-  // Real Sign Out
-  const signOut = async () => {
+  const signOut = useCallback(async () => {
+    const { error } = await getSupabase().auth.signOut({ scope: 'local' });
+    if (error) throw error;
+  }, []);
+
+  async function resetPassword(email: string): Promise<AuthResult> {
     try {
-      await getSupabase().auth.signOut();
-    } catch (err) {
-      console.warn('Supabase signOut error:', err);
-    } finally {
-      setSession(null);
-      setUser(null);
-      setIsAuthenticated(false);
+      const { error } = await getSupabase().auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: authCallbackUrl('recovery'),
+      });
+      return { error };
+    } catch (error) {
+      return { error: asError(error) };
     }
-  };
+  }
 
-  // Real Password Reset
-  const resetPassword = async (email: string): Promise<{ error: Error | null }> => {
-    try {
-      const { error } = await getSupabase().auth.resetPasswordForEmail(email.trim());
-      if (error) {
-        return { error: new Error(error.message) };
+  const consumeAuthCode = useCallback((code: string, flow: 'confirmation' | 'recovery') => {
+    if (exchange.current?.code === code && exchange.current.flow === flow) return exchange.current.promise;
+    if (recoveryRequired.current || exchanging.current) {
+      return Promise.resolve({ error: new Error('Finish the current authentication request first.') });
+    }
+    exchanging.current = true;
+    const promise = (async (): Promise<AuthResult> => {
+      let recoveryStarted = false;
+      try {
+        if (flow === 'recovery') {
+          await authStorage.setItem(recoveryKey, 'required');
+          requireRecovery(true);
+          recoveryStarted = true;
+        }
+        recoveryEvent.current = false;
+        const { data, error } = await getSupabase().auth.exchangeCodeForSession(code);
+        if (error) throw error;
+        if (!data.session || recoveryEvent.current !== (flow === 'recovery')) {
+          await signOut();
+          throw new Error('This link does not match the requested action.');
+        }
+        return { error: null };
+      } catch (error) {
+        if (recoveryStarted) {
+          await authStorage.removeItem(recoveryKey).catch(() => {});
+          requireRecovery(false);
+        }
+        return { error: asError(error) };
+      } finally {
+        exchanging.current = false;
       }
+    })();
+    exchange.current = { code, flow, promise };
+    return promise;
+  }, [requireRecovery, signOut]);
+
+  async function finishPasswordReset(password: string): Promise<AuthResult> {
+    if (!needsPasswordReset || !session) return { error: new Error('Open a valid password reset link first.') };
+    if (password.length < MIN_PASSWORD_LENGTH) return { error: new Error('Enter a longer password.') };
+    try {
+      const { error } = await getSupabase().auth.updateUser({ password });
+      if (error) throw error;
+      await signOut();
       return { error: null };
-    } catch (err: any) {
-      return { error: new Error(err?.message || 'Password reset failed') };
+    } catch (error) {
+      return { error: asError(error) };
     }
-  };
+  }
 
-  // Legacy/Demo login helper for backwards compatibility
-  const login = (email?: string) => {
-    const defaultEmail = email || 'player@clutch.gg';
-    setUser({
-      id: 'demo-user-id',
-      name: defaultEmail.split('@')[0],
-      email: defaultEmail,
-    });
-    setIsAuthenticated(true);
-  };
-
-  const logout = () => {
-    signOut();
-  };
-
-  const updateAvatar = async (image: ArrayBuffer | null) => {
-    const userId = session?.user.id;
-    if (!userId) throw new Error('Sign in to change your profile photo.');
-
-    const avatarUrl = await saveProfileAvatar(userId, image);
-    setUser((previous) => previous?.id === userId ? { ...previous, avatarUrl } : previous);
-  };
+  async function updateAvatar(image: ArrayBuffer | null) {
+    if (!session) throw new Error('Sign in to change your profile photo.');
+    const account = fallbackUser(session.user);
+    const avatarUrl = await saveProfileAvatar(account.id, image);
+    setProfile((previous) => ({ ...(previous?.id === account.id ? previous : account), avatarUrl }));
+  }
 
   return (
-    <AuthContext.Provider
-      value={{
-        isAuthenticated,
-        isLoading,
-        user,
-        session,
-        signIn,
-        signUp,
-        signOut,
-        resetPassword,
-        updateAvatar,
-        login,
-        logout,
-      }}>
+    <AuthContext.Provider value={{
+      isAuthenticated: !!session, isLoading, needsPasswordReset, user, session: appSession,
+      signIn, signUp, signOut, resetPassword, consumeAuthCode, finishPasswordReset, updateAvatar,
+    }}>
       {children}
     </AuthContext.Provider>
   );
@@ -410,8 +352,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 export function useAuth() {
   const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
+  if (!context) throw new Error('AuthProvider is missing.');
   return context;
 }

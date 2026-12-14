@@ -1,11 +1,11 @@
+import { useClutchTheme } from '@/context/theme-context';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
 
-import { linkingStyles as styles } from '@/components/clutch/linking-styles';
+import { useLinkingStyles } from '@/components/clutch/linking-styles';
 import { TeamButton, TeamPage } from '@/components/clutch/team-ui';
 import { GAME_DETAILS } from '@/constants/game-details';
-import { ClutchTheme } from '@/constants/theme';
 import { useAuth } from '@/context/auth-context';
 import {
   coachingName, loadCoachApplications, reviewCoachApplication, revokeCoachApproval, type CoachListing,
@@ -19,6 +19,8 @@ export default function CoachApprovalsScreen() {
 }
 
 function ApprovalQueue() {
+  const { theme } = useClutchTheme();
+  const styles = useLinkingStyles();
   const [revision, setRevision] = useState(0);
   const [queue, setQueue] = useState<{ items: CoachListing[] | null; revision: number }>();
   const [loadError, setLoadError] = useState<number>();
@@ -80,7 +82,7 @@ function ApprovalQueue() {
 
   return (
     <TeamPage title="COACH APPROVALS" back>
-      {loading ? <ActivityIndicator accessibilityLabel="Loading applications" color={ClutchTheme.colors.primaryDark} />
+      {loading ? <ActivityIndicator accessibilityLabel="Loading applications" color={theme.colors.primaryDark} />
         : failed ? (
           <>
             <Text accessibilityRole="alert" style={styles.error}>Could not load applications.</Text>

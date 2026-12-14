@@ -1,3 +1,5 @@
+import type { AppTheme } from '@/constants/theme';
+import { useClutchTheme, useThemeStyles } from '@/context/theme-context';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -11,7 +13,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTeamNotices } from '@/context/team-notices';
 import { AvatarPhoto } from '@/components/clutch/avatar-photo';
-import { ClutchTheme } from '@/constants/theme';
 import { useAuth } from '@/context/auth-context';
 
 interface ClutchHeaderProps {
@@ -33,6 +34,8 @@ export function ClutchHeader({
   searchValue,
   onSearchChange,
 }: ClutchHeaderProps) {
+  const { theme } = useClutchTheme();
+  const styles = useThemeStyles(createStyles);
   const unreadCount = useTeamNotices().data?.unread ?? 0;
   const { user } = useAuth();
   const insets = useSafeAreaInsets();
@@ -46,7 +49,7 @@ export function ClutchHeader({
             style={styles.backButton}
             onPress={onBack ?? (() => router.back())}
             activeOpacity={0.7}>
-            <Ionicons name="arrow-back" size={20} color={ClutchTheme.colors.text} />
+            <Ionicons name="arrow-back" size={20} color={theme.colors.text} />
             <Text style={styles.backButtonText}>Back</Text>
           </TouchableOpacity>
         ) : (
@@ -72,7 +75,7 @@ export function ClutchHeader({
           onPress={() => router.push('/notifications')}
           activeOpacity={0.7}>
           <View style={styles.bellCircle}>
-            <Ionicons name="notifications-outline" size={22} color={ClutchTheme.colors.text} />
+            <Ionicons name="notifications-outline" size={22} color={theme.colors.text} />
             {unreadCount > 0 && (
               <View style={styles.unreadBadge}>
                 <Text style={styles.unreadBadgeText}>{unreadCount}</Text>
@@ -89,13 +92,13 @@ export function ClutchHeader({
             <Ionicons
               name="search"
               size={18}
-              color={ClutchTheme.colors.primaryDark}
+              color={theme.colors.primaryDark}
               style={styles.searchIcon}
             />
             <TextInput
               style={styles.searchInput}
               placeholder={searchPlaceholder}
-              placeholderTextColor={ClutchTheme.colors.primaryDark}
+              placeholderTextColor={theme.colors.primaryDark}
               value={searchValue}
               onChangeText={onSearchChange}
               autoCapitalize="none"
@@ -103,7 +106,7 @@ export function ClutchHeader({
             />
             {searchValue ? (
               <TouchableOpacity onPress={() => onSearchChange?.('')}>
-                <Ionicons name="close-circle" size={18} color={ClutchTheme.colors.textMuted} />
+                <Ionicons name="close-circle" size={18} color={theme.colors.textMuted} />
               </TouchableOpacity>
             ) : null}
           </View>
@@ -113,14 +116,14 @@ export function ClutchHeader({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => StyleSheet.create({
   headerContainer: {
-    backgroundColor: ClutchTheme.colors.card,
+    backgroundColor: theme.colors.card,
     borderBottomWidth: 1,
-    borderBottomColor: ClutchTheme.colors.cardBorderLight,
+    borderBottomColor: theme.colors.cardBorderLight,
     paddingBottom: 12,
     paddingHorizontal: 16,
-    ...ClutchTheme.shadows.subtle,
+    ...theme.shadows.subtle,
   },
   topBar: {
     flexDirection: 'row',
@@ -138,33 +141,33 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 21,
-    backgroundColor: ClutchTheme.colors.primaryLight,
+    backgroundColor: theme.colors.primaryLight,
     borderWidth: 2,
-    borderColor: ClutchTheme.colors.primaryDark,
+    borderColor: theme.colors.primaryDark,
     justifyContent: 'center',
     alignItems: 'center',
-    ...ClutchTheme.shadows.subtle,
+    ...theme.shadows.subtle,
   },
   avatarInitial: {
     fontSize: 20,
     fontWeight: '800',
-    color: ClutchTheme.colors.primaryDark,
+    color: theme.colors.primaryDark,
   },
   backButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: ClutchTheme.colors.primaryLight,
+    backgroundColor: theme.colors.primaryLight,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: ClutchTheme.radius.pill,
+    borderRadius: theme.radius.pill,
     borderWidth: 1.5,
-    borderColor: ClutchTheme.colors.primaryDark,
+    borderColor: theme.colors.primaryDark,
     gap: 4,
   },
   backButtonText: {
     fontSize: 14,
     fontWeight: '700',
-    color: ClutchTheme.colors.text,
+    color: theme.colors.text,
   },
   titleContainer: {
     flex: 1,
@@ -174,7 +177,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 18,
     fontWeight: '800',
-    color: ClutchTheme.colors.text,
+    color: theme.colors.text,
     letterSpacing: 1.2,
     textAlign: 'center',
   },
@@ -188,9 +191,9 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 21,
-    backgroundColor: ClutchTheme.colors.card,
+    backgroundColor: theme.colors.card,
     borderWidth: 1.5,
-    borderColor: ClutchTheme.colors.cardBorderLight,
+    borderColor: theme.colors.cardBorderLight,
     justifyContent: 'center',
     alignItems: 'center',
     position: 'relative',
@@ -199,7 +202,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: -2,
     right: -2,
-    backgroundColor: ClutchTheme.colors.primary,
+    backgroundColor: theme.colors.primary,
     borderRadius: 9,
     minWidth: 18,
     height: 18,
@@ -207,10 +210,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 4,
     borderWidth: 1.5,
-    borderColor: ClutchTheme.colors.white,
+    borderColor: theme.colors.card,
   },
   unreadBadgeText: {
-    color: ClutchTheme.colors.white,
+    color: theme.colors.onAccent,
     fontSize: 10,
     fontWeight: '800',
   },
@@ -220,13 +223,13 @@ const styles = StyleSheet.create({
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: ClutchTheme.colors.white,
-    borderRadius: ClutchTheme.radius.pill,
+    backgroundColor: theme.colors.card,
+    borderRadius: theme.radius.pill,
     borderWidth: 1.5,
-    borderColor: ClutchTheme.colors.primaryDark,
+    borderColor: theme.colors.primaryDark,
     paddingHorizontal: 16,
     height: 44,
-    ...ClutchTheme.shadows.retro,
+    ...theme.shadows.retro,
   },
   searchIcon: {
     marginRight: 8,
@@ -235,6 +238,6 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 15,
     fontWeight: '500',
-    color: ClutchTheme.colors.text,
+    color: theme.colors.text,
   },
 });

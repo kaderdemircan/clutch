@@ -1,9 +1,9 @@
+import { useClutchTheme } from '@/context/theme-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
-import { linkingStyles as styles } from '@/components/clutch/linking-styles';
-import { ClutchTheme, Colors } from '@/constants/theme';
+import { useLinkingStyles } from '@/components/clutch/linking-styles';
 
 type Props = {
   gameName: string;
@@ -19,6 +19,8 @@ type Props = {
 export function VerificationCodeScreen({
   gameName, icon, email, initialResendAt, onVerify, onResend, onChangeEmail, onBusy,
 }: Props) {
+  const { theme } = useClutchTheme();
+  const styles = useLinkingStyles();
   const [code, setCode] = useState('');
   const [resendAt, setResendAt] = useState(initialResendAt);
   const [seconds, setSeconds] = useState(() => Math.max(0, Math.ceil((initialResendAt - Date.now()) / 1000)));
@@ -27,10 +29,6 @@ export function VerificationCodeScreen({
   const [pending, setPending] = useState<'verify' | 'resend'>();
   const busy = useRef(false);
   const [mailbox, domain] = email.split('@');
-  const textColor = { color: Colors.dark.text };
-  const mutedColor = { color: Colors.dark.textSecondary };
-  const accentColor = { color: ClutchTheme.colors.primaryLight };
-
   useEffect(() => {
     const tick = () => setSeconds(Math.max(0, Math.ceil((resendAt - Date.now()) / 1000)));
     tick();
@@ -70,19 +68,19 @@ export function VerificationCodeScreen({
   }
 
   return (
-    <View style={[styles.card, { backgroundColor: Colors.dark.backgroundElement }]}>
+    <View style={styles.card}>
       <View style={styles.gameHeading}>
-        <Ionicons name={icon} size={24} color={ClutchTheme.colors.primary} />
-        <Text style={[styles.label, textColor]}>{gameName}</Text>
+        <Ionicons name={icon} size={24} color={theme.colors.primary} />
+        <Text style={styles.label}>{gameName}</Text>
       </View>
-      <Text style={[styles.title, textColor]}>Verify Your Email</Text>
-      <Text style={[styles.description, mutedColor]}>Enter the six-digit code sent to {mailbox[0]}•••@{domain}. It expires in 10 minutes.</Text>
-      <Text style={[styles.label, textColor]}>Verification code</Text>
+      <Text style={styles.title}>Verify Your Email</Text>
+      <Text style={styles.description}>Enter the six-digit code sent to {mailbox[0]}•••@{domain}. It expires in 10 minutes.</Text>
+      <Text style={styles.label}>Verification code</Text>
       <View>
         <View style={styles.codeSlots} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           {Array.from({ length: 6 }, (_, index) => (
-            <View key={index} style={[styles.codeSlot, { backgroundColor: Colors.dark.backgroundSelected }, index === code.length && styles.codeSlotActive]}>
-              <Text style={[styles.codeDigit, textColor]}>{code[index] ?? ''}</Text>
+            <View key={index} style={[styles.codeSlot, index === code.length && styles.codeSlotActive]}>
+              <Text style={styles.codeDigit}>{code[index] ?? ''}</Text>
             </View>
           ))}
         </View>
@@ -97,20 +95,20 @@ export function VerificationCodeScreen({
           editable={!pending}
         />
       </View>
-      {!!error && <Text accessibilityRole="alert" style={[styles.error, accentColor]}>{error}</Text>}
-      {!!status && <Text accessibilityLiveRegion="polite" style={[styles.description, mutedColor]}>{status}</Text>}
+      {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
+      {!!status && <Text accessibilityLiveRegion="polite" style={styles.description}>{status}</Text>}
       <TouchableOpacity accessibilityRole="button" style={[styles.button, pending && styles.disabled]}
         disabled={!!pending} onPress={() => void submit('verify')}>
-        {pending === 'verify' ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Verify &amp; Connect</Text>}
+        {pending === 'verify' ? <ActivityIndicator color={theme.colors.onAccent} /> : <Text style={styles.buttonText}>Verify &amp; Connect</Text>}
       </TouchableOpacity>
       <TouchableOpacity accessibilityRole="button" disabled={!!pending || seconds > 0}
         style={(!!pending || seconds > 0) && styles.disabled} onPress={() => void submit('resend')}>
-        <Text style={[styles.secondary, accentColor]}>
+        <Text style={styles.secondary}>
           {pending === 'resend' ? 'Sending code…' : seconds > 0 ? `Resend available in ${seconds}s` : 'Resend Code'}
         </Text>
       </TouchableOpacity>
       <TouchableOpacity accessibilityRole="button" disabled={!!pending} onPress={onChangeEmail}>
-        <Text style={[styles.secondary, accentColor]}>Change Email</Text>
+        <Text style={styles.secondary}>Change Email</Text>
       </TouchableOpacity>
     </View>
   );

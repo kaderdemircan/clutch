@@ -1,3 +1,5 @@
+import type { AppTheme } from '@/constants/theme';
+import { useClutchTheme, useThemeStyles } from '@/context/theme-context';
 import { Ionicons } from '@expo/vector-icons';
 import { File } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
@@ -5,8 +7,7 @@ import { launchImageLibraryAsync } from 'expo-image-picker';
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Modal, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
-import { linkingStyles } from '@/components/clutch/linking-styles';
-import { ClutchTheme } from '@/constants/theme';
+import { useLinkingStyles } from '@/components/clutch/linking-styles';
 import { useAuth } from '@/context/auth-context';
 
 async function preparePhoto(uri: string, width: number, height: number) {
@@ -40,6 +41,9 @@ async function preparePhoto(uri: string, width: number, height: number) {
 }
 
 export function ProfilePhotoEditor() {
+  const { theme } = useClutchTheme();
+  const styles = useThemeStyles(createStyles);
+  const linkingStyles = useLinkingStyles();
   const { session, user, updateAvatar } = useAuth();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -87,7 +91,7 @@ export function ProfilePhotoEditor() {
         hitSlop={8}
         onPress={() => { setError(''); setOpen(true); }}
         style={styles.camera}>
-        <Ionicons name="camera" size={13} color={ClutchTheme.colors.white} />
+        <Ionicons name="camera" size={13} color={theme.colors.onAccent} />
       </TouchableOpacity>
       <Modal
         visible={open}
@@ -98,7 +102,7 @@ export function ProfilePhotoEditor() {
           <View style={[linkingStyles.card, styles.dialog]} accessibilityViewIsModal>
             <Text accessibilityRole="header" style={linkingStyles.title}>Profile photo</Text>
             {!!error && <Text accessibilityRole="alert" style={linkingStyles.error}>{error}</Text>}
-            {busy && <ActivityIndicator accessibilityLabel="Updating photo" color={ClutchTheme.colors.primaryDark} />}
+            {busy && <ActivityIndicator accessibilityLabel="Updating photo" color={theme.colors.primaryDark} />}
             <TouchableOpacity
               accessibilityRole="button"
               accessibilityState={{ disabled: busy, busy }}
@@ -130,16 +134,16 @@ export function ProfilePhotoEditor() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => StyleSheet.create({
   camera: {
     position: 'absolute', right: -4, bottom: -4, width: 26, height: 26,
-    borderRadius: 13, borderWidth: 2, borderColor: ClutchTheme.colors.white,
-    backgroundColor: ClutchTheme.colors.primaryDark, alignItems: 'center', justifyContent: 'center',
+    borderRadius: 13, borderWidth: 2, borderColor: theme.colors.card,
+    backgroundColor: theme.colors.button, alignItems: 'center', justifyContent: 'center',
   },
   backdrop: {
     flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20,
-    backgroundColor: 'rgba(0, 0, 0, 0.36)',
+    backgroundColor: theme.colors.overlay,
   },
-  dialog: { width: '100%', maxWidth: 400 },
+  dialog: { width: '100%', maxWidth: 400, backgroundColor: theme.colors.modal },
   action: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
 });

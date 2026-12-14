@@ -15,7 +15,7 @@ const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '';
 // ---------------------------------------------------------------------------
 // Secure storage adapter (native) / localStorage fallback (web)
 // ---------------------------------------------------------------------------
-const ExpoSecureStoreAdapter = {
+export const authStorage = {
   getItem: (key: string): Promise<string | null> => {
     if (Platform.OS === 'web') {
       try {
@@ -28,12 +28,7 @@ const ExpoSecureStoreAdapter = {
   },
   setItem: (key: string, value: string): Promise<void> => {
     if (Platform.OS === 'web') {
-      try {
-        localStorage.setItem(key, value);
-      } catch {
-        // quota exceeded – silently ignore
-      }
-      return Promise.resolve();
+      return Promise.resolve().then(() => localStorage.setItem(key, value));
     }
     return SecureStore.setItemAsync(key, value);
   },
@@ -62,7 +57,8 @@ export function getSupabase() {
 
   supabase ??= createClient(supabaseUrl, supabaseAnonKey, {
     auth: {
-      storage: ExpoSecureStoreAdapter,
+      storage: authStorage,
+      flowType: 'pkce',
       autoRefreshToken: true,
       persistSession: true,
       detectSessionInUrl: false,

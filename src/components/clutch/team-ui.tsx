@@ -1,14 +1,15 @@
+import { useClutchTheme } from '@/context/theme-context';
 import { useState, useRef } from 'react';
 import { ActivityIndicator, Platform, RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ClutchHeader } from '@/components/clutch/header';
-import { linkingStyles as styles } from '@/components/clutch/linking-styles';
-import { ClutchTheme } from '@/constants/theme';
+import { useLinkingStyles } from '@/components/clutch/linking-styles';
 
 export function TeamButton({ children, onPress, disabled }: {
   children: string; onPress: () => void; disabled?: boolean;
 }) {
+  const styles = useLinkingStyles();
   return (
     <TouchableOpacity accessibilityRole="button" style={[styles.button, disabled && styles.disabled]}
       onPress={onPress} disabled={disabled}>
@@ -20,6 +21,7 @@ export function TeamButton({ children, onPress, disabled }: {
 export function RoleChoices({ options, selected, onChange }: {
   options: readonly string[]; selected: string[]; onChange: (role: string) => void;
 }) {
+  const styles = useLinkingStyles();
   return (
     <View style={styles.choiceRow}>
       {options.map((role) => (
@@ -36,16 +38,18 @@ export function TeamPage({ title, back, search, setSearch, loading = false, erro
   title: string; back?: boolean; search?: string; setSearch?: (value: string) => void;
   loading?: boolean; error?: string; refresh?: () => Promise<void>; children: React.ReactNode;
 }) {
+  const { theme } = useClutchTheme();
+  const styles = useLinkingStyles();
   const insets = useSafeAreaInsets();
   return (
-    <View style={{ flex: 1, backgroundColor: ClutchTheme.colors.background }}>
+    <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
       <ClutchHeader title={title} showBack={back} showSearch={!!setSearch}
         searchPlaceholder="Search teams or roles" searchValue={search} onSearchChange={setSearch} />
       <ScrollView keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
         contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: Math.max(40, insets.bottom + 16) }}
         refreshControl={refresh ? <RefreshControl refreshing={loading} onRefresh={() => void refresh()} /> : undefined}>
-        {!refresh && loading && <ActivityIndicator color={ClutchTheme.colors.primaryDark} />}
+        {!refresh && loading && <ActivityIndicator color={theme.colors.primaryDark} />}
         {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
         {children}
       </ScrollView>
@@ -81,5 +85,6 @@ export function useTeamMutation(refresh?: () => Promise<void>) {
 }
 
 export function TeamStatus({ status }: { status: string }) {
+  const styles = useLinkingStyles();
   return <Text style={styles.label}>{status.charAt(0).toUpperCase() + status.slice(1)}</Text>;
 }

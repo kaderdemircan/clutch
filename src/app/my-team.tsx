@@ -1,3 +1,5 @@
+import type { AppTheme } from '@/constants/theme';
+import { useClutchTheme, useThemeStyles } from '@/context/theme-context';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -13,7 +15,6 @@ import { MyMlbbTeams } from '@/components/clutch/my-mlbb-teams';
 import { ClutchHeader } from '@/components/clutch/header';
 import { GAME_DETAILS } from '@/constants/game-details';
 import { useGameSelection } from '@/context/game-selection';
-import { ClutchTheme } from '@/constants/theme';
 
 interface MemberItem {
   id: string;
@@ -39,6 +40,8 @@ export default function MyTeamScreen() {
 }
 
 function DemoTeam() {
+  const { theme } = useClutchTheme();
+  const styles = useThemeStyles(createStyles);
   const { activeGame, profiles } = useGameSelection();
   const game = GAME_DETAILS[activeGame];
   const role = profiles.find((profile) => profile.game === activeGame)?.role;
@@ -83,7 +86,7 @@ function DemoTeam() {
         {/* Team Banner */}
         <View style={styles.teamBanner}>
           <View style={styles.teamLogoCircle}>
-            <Ionicons name="shield" size={36} color={ClutchTheme.colors.primaryDark} />
+            <Ionicons name="shield" size={36} color={theme.colors.primaryDark} />
           </View>
           <Text style={styles.teamBannerTitle}>{game.team}</Text>
           <Text style={styles.teamBannerSubtitle}>{game.short} · Demo Squad · {game.region}</Text>
@@ -91,8 +94,8 @@ function DemoTeam() {
             <View style={styles.teamBadge}>
               <Text style={styles.teamBadgeText}>{roster.length}/{roster.length} Roster Full</Text>
             </View>
-            <View style={[styles.teamBadge, { backgroundColor: '#E8F5E9' }]}>
-              <Text style={[styles.teamBadgeText, { color: ClutchTheme.colors.success }]}>
+            <View style={[styles.teamBadge, { backgroundColor: theme.colors.successSurface }]}>
+              <Text style={[styles.teamBadgeText, { color: theme.colors.success }]}>
                 Rank #4 Regional
               </Text>
             </View>
@@ -111,7 +114,7 @@ function DemoTeam() {
                   name={member.isCoach ? 'school' : 'person'}
                   size={20}
                   color={
-                    member.isCoach ? ClutchTheme.colors.gold : ClutchTheme.colors.primaryDark
+                    member.isCoach ? theme.colors.gold : theme.colors.primaryDark
                   }
                 />
               </View>
@@ -152,46 +155,46 @@ function DemoTeam() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: ClutchTheme.colors.background,
+    backgroundColor: theme.colors.background,
   },
   scrollContent: {
     padding: 16,
     paddingBottom: 36,
   },
   teamBanner: {
-    backgroundColor: ClutchTheme.colors.white,
-    borderRadius: ClutchTheme.radius.xl,
+    backgroundColor: theme.colors.card,
+    borderRadius: theme.radius.xl,
     padding: 20,
     alignItems: 'center',
     borderWidth: 1.5,
-    borderColor: ClutchTheme.colors.cardBorder,
+    borderColor: theme.colors.cardBorder,
     marginBottom: 20,
-    ...ClutchTheme.shadows.retro,
+    ...theme.shadows.retro,
   },
   teamLogoCircle: {
     width: 68,
     height: 68,
     borderRadius: 34,
-    backgroundColor: ClutchTheme.colors.primaryLight,
+    backgroundColor: theme.colors.primaryLight,
     borderWidth: 2,
-    borderColor: ClutchTheme.colors.cardBorder,
+    borderColor: theme.colors.cardBorder,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 10,
-    ...ClutchTheme.shadows.subtle,
+    ...theme.shadows.subtle,
   },
   teamBannerTitle: {
     fontSize: 22,
     fontWeight: '900',
-    color: ClutchTheme.colors.text,
+    color: theme.colors.text,
     letterSpacing: 1,
   },
   teamBannerSubtitle: {
     fontSize: 13,
-    color: ClutchTheme.colors.textSecondary,
+    color: theme.colors.textSecondary,
     fontWeight: '600',
     marginTop: 2,
   },
@@ -201,22 +204,22 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   teamBadge: {
-    backgroundColor: ClutchTheme.colors.primaryLight,
+    backgroundColor: theme.colors.primaryLight,
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: ClutchTheme.radius.pill,
+    borderRadius: theme.radius.pill,
     borderWidth: 1,
-    borderColor: ClutchTheme.colors.cardBorderLight,
+    borderColor: theme.colors.cardBorderLight,
   },
   teamBadgeText: {
     fontSize: 11,
     fontWeight: '800',
-    color: ClutchTheme.colors.primaryDark,
+    color: theme.colors.primaryDark,
   },
   rosterSectionTitle: {
     fontSize: 14,
     fontWeight: '800',
-    color: ClutchTheme.colors.primaryDark,
+    color: theme.colors.primaryDark,
     letterSpacing: 1,
     marginBottom: 12,
   },
@@ -227,27 +230,27 @@ const styles = StyleSheet.create({
   memberCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: ClutchTheme.colors.white,
-    borderRadius: ClutchTheme.radius.lg,
+    backgroundColor: theme.colors.card,
+    borderRadius: theme.radius.lg,
     padding: 14,
     borderWidth: 1.5,
-    borderColor: ClutchTheme.colors.cardBorder,
-    ...ClutchTheme.shadows.subtle,
+    borderColor: theme.colors.cardBorder,
+    ...theme.shadows.subtle,
   },
   memberAvatar: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: ClutchTheme.colors.primaryLight,
+    backgroundColor: theme.colors.primaryLight,
     borderWidth: 1.5,
-    borderColor: ClutchTheme.colors.cardBorder,
+    borderColor: theme.colors.cardBorder,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
   },
   coachAvatar: {
-    backgroundColor: '#FFF8E1',
-    borderColor: ClutchTheme.colors.gold,
+    backgroundColor: theme.colors.warningSurface,
+    borderColor: theme.colors.gold,
   },
   memberInfo: {
     flex: 1,
@@ -261,62 +264,62 @@ const styles = StyleSheet.create({
   memberName: {
     fontSize: 15,
     fontWeight: '800',
-    color: ClutchTheme.colors.text,
+    color: theme.colors.text,
   },
   captainBadge: {
-    backgroundColor: ClutchTheme.colors.primaryLight,
+    backgroundColor: theme.colors.primaryLight,
     paddingHorizontal: 6,
     paddingVertical: 1,
     borderRadius: 4,
     borderWidth: 1,
-    borderColor: ClutchTheme.colors.cardBorder,
+    borderColor: theme.colors.cardBorder,
   },
   captainBadgeText: {
     fontSize: 9,
     fontWeight: '900',
-    color: ClutchTheme.colors.primaryDark,
+    color: theme.colors.primaryDark,
   },
   coachBadge: {
-    backgroundColor: '#FFF8E1',
+    backgroundColor: theme.colors.warningSurface,
     paddingHorizontal: 6,
     paddingVertical: 1,
     borderRadius: 4,
     borderWidth: 1,
-    borderColor: ClutchTheme.colors.gold,
+    borderColor: theme.colors.gold,
   },
   coachBadgeText: {
     fontSize: 9,
     fontWeight: '900',
-    color: ClutchTheme.colors.gold,
+    color: theme.colors.gold,
   },
   memberRole: {
     fontSize: 12,
-    color: ClutchTheme.colors.textSecondary,
+    color: theme.colors.textSecondary,
     fontWeight: '500',
   },
   memberRoleBold: {
     fontWeight: '700',
-    color: ClutchTheme.colors.text,
+    color: theme.colors.text,
   },
   onlineDot: {
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: ClutchTheme.colors.success,
+    backgroundColor: theme.colors.success,
   },
   leaveButton: {
-    backgroundColor: ClutchTheme.colors.white,
-    borderRadius: ClutchTheme.radius.pill,
+    backgroundColor: theme.colors.card,
+    borderRadius: theme.radius.pill,
     borderWidth: 1.5,
-    borderColor: ClutchTheme.colors.cardBorder,
+    borderColor: theme.colors.cardBorder,
     paddingVertical: 14,
     alignItems: 'center',
-    ...ClutchTheme.shadows.retro,
+    ...theme.shadows.retro,
   },
   leaveButtonText: {
     fontSize: 14,
     fontWeight: '800',
-    color: ClutchTheme.colors.primaryDark,
+    color: theme.colors.primaryDark,
     letterSpacing: 0.5,
   },
 });

@@ -1,8 +1,11 @@
-import { router } from 'expo-router';
+import type { AppTheme } from '@/constants/theme';
+import { type ThemePreference, useClutchTheme, useThemeStyles } from '@/context/theme-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
+  Modal,
   ScrollView,
   StyleSheet,
   Switch,
@@ -11,40 +14,45 @@ import {
   View,
 } from 'react-native';
 
+import { useLinkingStyles } from '@/components/clutch/linking-styles';
+import { TeamButton } from '@/components/clutch/team-ui';
 import { ClutchHeader } from '@/components/clutch/header';
-import { ClutchTheme } from '@/constants/theme';
 import { useAuth } from '@/context/auth-context';
 
 export default function SettingsScreen() {
-  const { logout, signOut } = useAuth();
+  const { theme, mode, preference, setPreference } = useClutchTheme();
+  const styles = useThemeStyles(createStyles);
+  const linkingStyles = useLinkingStyles();
+  const { signOut } = useAuth();
+  const [showLogout, setShowLogout] = useState(false);
+  const [logoutPending, setLogoutPending] = useState(false);
+  const [logoutError, setLogoutError] = useState('');
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
-  const [darkModeEnabled, setDarkModeEnabled] = useState(false);
+  function changeTheme(value: ThemePreference) {
+    void setPreference(value).catch(() => {
+      Alert.alert('Theme Preference', 'Your theme changed, but the preference could not be saved. Try again.');
+    });
+  }
 
-  const handleLogout = () => {
-    Alert.alert(
-      'Log Out',
-      'Are you sure you want to log out of CLUTCH?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Log Out',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              if (signOut) {
-                await signOut();
-              } else {
-                logout();
-              }
-            } catch (err) {
-              console.warn('Logout error:', err);
-            }
-            router.replace('/login');
-          },
-        },
-      ]
-    );
-  };
+  async function handleLogout() {
+    if (logoutPending) return;
+    setLogoutPending(true);
+    setLogoutError('');
+    try {
+      await signOut();
+      setShowLogout(false);
+    } catch {
+      setLogoutError('Could not log out. Please try again.');
+    } finally {
+      setLogoutPending(false);
+    }
+  }
+
+  function closeLogout() {
+    if (logoutPending) return;
+    setLogoutError('');
+    setShowLogout(false);
+  }
 
   return (
     <View style={styles.container}>
@@ -64,7 +72,7 @@ export default function SettingsScreen() {
             onPress={() => Alert.alert('Language', 'Default app language is English (EN).')}
             activeOpacity={0.7}>
             <View style={styles.iconCircle}>
-              <Ionicons name="globe-outline" size={20} color={ClutchTheme.colors.primaryDark} />
+              <Ionicons name="globe-outline" size={20} color={theme.colors.primaryDark} />
             </View>
             <View style={styles.settingTextBox}>
               <Text style={styles.settingTitle}>Language</Text>
@@ -81,7 +89,7 @@ export default function SettingsScreen() {
               <Ionicons
                 name="notifications-outline"
                 size={20}
-                color={ClutchTheme.colors.primaryDark}
+                color={theme.colors.primaryDark}
               />
             </View>
             <View style={styles.settingTextBox}>
@@ -92,30 +100,48 @@ export default function SettingsScreen() {
               value={notificationsEnabled}
               onValueChange={setNotificationsEnabled}
               trackColor={{
-                false: '#E0E0E0',
-                true: ClutchTheme.colors.primaryDark,
+                false: theme.colors.switchTrack,
+                true: theme.colors.primaryDark,
               }}
-              thumbColor={ClutchTheme.colors.white}
+              thumbColor={theme.colors.onAccent}
             />
           </View>
 
           {/* Dark Mode */}
           <View style={styles.settingRow}>
             <View style={styles.iconCircle}>
-              <Ionicons name="moon-outline" size={20} color={ClutchTheme.colors.primaryDark} />
+              <Ionicons name="moon-outline" size={20} color={theme.colors.primaryDark} />
             </View>
             <View style={styles.settingTextBox}>
               <Text style={styles.settingTitle}>Dark Mode</Text>
-              <Text style={styles.settingDesc}>Night-friendly theme for gaming</Text>
+              <Text style={styles.settingDesc}>{preference === 'system' ? 'Following your device appearance' : 'Custom app appearance'}</Text>
             </View>
             <Switch
-              value={darkModeEnabled}
-              onValueChange={setDarkModeEnabled}
+              accessibilityLabel="Dark Mode"
+              value={mode === 'dark'}
+              onValueChange={(enabled) => changeTheme(enabled ? 'dark' : 'light')}
               trackColor={{
-                false: '#E0E0E0',
-                true: ClutchTheme.colors.primaryDark,
+                false: theme.colors.switchTrack,
+                true: theme.colors.primaryDark,
               }}
-              thumbColor={ClutchTheme.colors.white}
+              thumbColor={theme.colors.onAccent}
+            />
+          </View>
+
+          <View style={styles.settingRow}>
+            <View style={styles.iconCircle}>
+              <Ionicons name="phone-portrait-outline" size={20} color={theme.colors.primaryDark} />
+            </View>
+            <View style={styles.settingTextBox}>
+              <Text style={styles.settingTitle}>Use System Theme</Text>
+              <Text style={styles.settingDesc}>Match your device appearance</Text>
+            </View>
+            <Switch
+              accessibilityLabel="Use System Theme"
+              value={preference === 'system'}
+              onValueChange={(enabled) => changeTheme(enabled ? 'system' : mode)}
+              trackColor={{ false: theme.colors.switchTrack, true: theme.colors.button }}
+              thumbColor={theme.colors.onAccent}
             />
           </View>
 
@@ -125,13 +151,13 @@ export default function SettingsScreen() {
             onPress={() => Alert.alert('Privacy', 'Your match records and stats are protected under Clutch Privacy Policy.')}
             activeOpacity={0.7}>
             <View style={styles.iconCircle}>
-              <Ionicons name="lock-closed-outline" size={20} color={ClutchTheme.colors.primaryDark} />
+              <Ionicons name="lock-closed-outline" size={20} color={theme.colors.primaryDark} />
             </View>
             <View style={styles.settingTextBox}>
               <Text style={styles.settingTitle}>Privacy & Security</Text>
               <Text style={styles.settingDesc}>Profile visibility & squad permissions</Text>
             </View>
-            <Ionicons name="chevron-forward" size={18} color={ClutchTheme.colors.textMuted} />
+            <Ionicons name="chevron-forward" size={18} color={theme.colors.textMuted} />
           </TouchableOpacity>
 
           {/* Terms of Service */}
@@ -140,13 +166,13 @@ export default function SettingsScreen() {
             onPress={() => Alert.alert('Terms of Service', 'Clutch Esports Platform Rules and fair-play guidelines.')}
             activeOpacity={0.7}>
             <View style={styles.iconCircle}>
-              <Ionicons name="document-text-outline" size={20} color={ClutchTheme.colors.primaryDark} />
+              <Ionicons name="document-text-outline" size={20} color={theme.colors.primaryDark} />
             </View>
             <View style={styles.settingTextBox}>
               <Text style={styles.settingTitle}>Terms of Service</Text>
               <Text style={styles.settingDesc}>Tournament rules & community conduct</Text>
             </View>
-            <Ionicons name="chevron-forward" size={18} color={ClutchTheme.colors.textMuted} />
+            <Ionicons name="chevron-forward" size={18} color={theme.colors.textMuted} />
           </TouchableOpacity>
 
           {/* Help & Support */}
@@ -155,46 +181,63 @@ export default function SettingsScreen() {
             onPress={() => Alert.alert('Help & Support', 'Contact us via Discord or support ticket at support@clutch.gg.')}
             activeOpacity={0.7}>
             <View style={styles.iconCircle}>
-              <Ionicons name="help-circle-outline" size={20} color={ClutchTheme.colors.primaryDark} />
+              <Ionicons name="help-circle-outline" size={20} color={theme.colors.primaryDark} />
             </View>
             <View style={styles.settingTextBox}>
               <Text style={styles.settingTitle}>Help & Support</Text>
               <Text style={styles.settingDesc}>FAQ, bug reports, and contact team</Text>
             </View>
-            <Ionicons name="chevron-forward" size={18} color={ClutchTheme.colors.textMuted} />
+            <Ionicons name="chevron-forward" size={18} color={theme.colors.textMuted} />
           </TouchableOpacity>
         </View>
 
         {/* Log out Button */}
         <TouchableOpacity
           style={styles.logoutButton}
-          onPress={handleLogout}
+          accessibilityRole="button"
+          onPress={() => setShowLogout(true)}
           activeOpacity={0.8}>
-          <Ionicons name="log-out-outline" size={18} color={ClutchTheme.colors.danger} />
+          <Ionicons name="log-out-outline" size={18} color={theme.colors.danger} />
           <Text style={styles.logoutButtonText}>Log out →</Text>
         </TouchableOpacity>
       </ScrollView>
+      <Modal transparent visible={showLogout} animationType="fade" onRequestClose={closeLogout}>
+        <View style={{
+          flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24, backgroundColor: theme.colors.overlay,
+        }}>
+          <View accessibilityViewIsModal style={[linkingStyles.card, {
+            backgroundColor: theme.colors.modal, width: '100%', maxWidth: 400,
+          }]}>
+            <Text style={linkingStyles.title}>Log Out</Text>
+            <Text style={linkingStyles.description}>Are you sure you want to log out of CLUTCH?</Text>
+            {!!logoutError && <Text accessibilityRole="alert" style={linkingStyles.error}>{logoutError}</Text>}
+            {logoutPending && <ActivityIndicator color={theme.colors.primaryDark} />}
+            <TeamButton disabled={logoutPending} onPress={() => void handleLogout()}>Log Out</TeamButton>
+            <TeamButton disabled={logoutPending} onPress={closeLogout}>Cancel</TeamButton>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: ClutchTheme.colors.background,
+    backgroundColor: theme.colors.background,
   },
   scrollContent: {
     padding: 16,
     paddingBottom: 36,
   },
   settingsCard: {
-    backgroundColor: ClutchTheme.colors.white,
-    borderRadius: ClutchTheme.radius.xl,
+    backgroundColor: theme.colors.card,
+    borderRadius: theme.radius.xl,
     borderWidth: 1.5,
-    borderColor: ClutchTheme.colors.cardBorder,
+    borderColor: theme.colors.cardBorder,
     overflow: 'hidden',
     marginBottom: 20,
-    ...ClutchTheme.shadows.retro,
+    ...theme.shadows.retro,
   },
   settingRow: {
     flexDirection: 'row',
@@ -202,7 +245,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: 16,
     borderBottomWidth: 1,
-    borderBottomColor: ClutchTheme.colors.cardBorderLight,
+    borderBottomColor: theme.colors.cardBorderLight,
   },
   settingRowLast: {
     borderBottomWidth: 0,
@@ -211,7 +254,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: ClutchTheme.colors.primaryLight,
+    backgroundColor: theme.colors.primaryLight,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 14,
@@ -222,42 +265,42 @@ const styles = StyleSheet.create({
   settingTitle: {
     fontSize: 15,
     fontWeight: '800',
-    color: ClutchTheme.colors.text,
+    color: theme.colors.text,
   },
   settingDesc: {
     fontSize: 12,
-    color: ClutchTheme.colors.textMuted,
+    color: theme.colors.textMuted,
     marginTop: 2,
   },
   langPill: {
-    backgroundColor: ClutchTheme.colors.primaryLight,
+    backgroundColor: theme.colors.primaryLight,
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: ClutchTheme.radius.pill,
+    borderRadius: theme.radius.pill,
     borderWidth: 1,
-    borderColor: ClutchTheme.colors.cardBorder,
+    borderColor: theme.colors.cardBorder,
   },
   langPillText: {
     fontSize: 11,
     fontWeight: '800',
-    color: ClutchTheme.colors.primaryDark,
+    color: theme.colors.primaryDark,
   },
   logoutButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: ClutchTheme.colors.white,
-    borderRadius: ClutchTheme.radius.pill,
+    backgroundColor: theme.colors.card,
+    borderRadius: theme.radius.pill,
     borderWidth: 1.5,
-    borderColor: ClutchTheme.colors.danger,
+    borderColor: theme.colors.danger,
     paddingVertical: 14,
     gap: 8,
-    ...ClutchTheme.shadows.retro,
+    ...theme.shadows.retro,
   },
   logoutButtonText: {
     fontSize: 14,
     fontWeight: '800',
-    color: ClutchTheme.colors.danger,
+    color: theme.colors.danger,
     letterSpacing: 0.5,
   },
 });

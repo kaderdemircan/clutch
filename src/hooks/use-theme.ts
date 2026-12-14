@@ -3,12 +3,12 @@
  * https://docs.expo.dev/guides/color-schemes/
  */
 
-import { Colors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useClutchTheme } from '@/context/theme-context';
 
 export function useTheme() {
-  const scheme = useColorScheme();
-  const theme = scheme === 'dark' ? 'dark' : 'light';
-
-  return Colors[theme];
+  const { theme: { colors } } = useClutchTheme();
+  return {
+    text: colors.text, background: colors.background, backgroundElement: colors.card,
+    backgroundSelected: colors.primaryLight, textSecondary: colors.textSecondary,
+  };
 }

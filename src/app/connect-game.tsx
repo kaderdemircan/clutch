@@ -1,3 +1,5 @@
+import type { AppTheme } from '@/constants/theme';
+import { useClutchTheme, useThemeStyles } from '@/context/theme-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
@@ -13,7 +15,6 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GameLinkFlow } from '@/components/clutch/game-link-flow';
-import { ClutchTheme } from '@/constants/theme';
 import { isSupportedGame, type SupportedGame } from '../../supabase/functions/_shared/game-draft';
 
 interface GameOption {
@@ -45,6 +46,8 @@ const GAMES: GameOption[] = [
 ];
 
 export default function ConnectGameScreen() {
+  const { theme } = useClutchTheme();
+  const styles = useThemeStyles(createStyles);
   const insets = useSafeAreaInsets();
   const { game } = useLocalSearchParams<{ game?: string }>();
   const [step, setStep] = useState<1 | 2>(isSupportedGame(game) ? 2 : 1);
@@ -75,7 +78,7 @@ export default function ConnectGameScreen() {
               onPress={handleBack}
               disabled={busy}
               activeOpacity={0.7}>
-              <Ionicons name="arrow-back" size={20} color={ClutchTheme.colors.primaryDark} />
+              <Ionicons name="arrow-back" size={20} color={theme.colors.primaryDark} />
               <Text style={styles.backButtonText}>Back</Text>
             </TouchableOpacity>
           ) : (
@@ -131,7 +134,7 @@ export default function ConnectGameScreen() {
                       <Ionicons
                         name={game.icon}
                         size={28}
-                        color={ClutchTheme.colors.primaryDark}
+                        color={theme.colors.primaryDark}
                       />
                     </View>
 
@@ -145,8 +148,8 @@ export default function ConnectGameScreen() {
                       size={20}
                       color={
                         selectedGame === game.id
-                          ? ClutchTheme.colors.primaryDark
-                          : ClutchTheme.colors.textMuted
+                          ? theme.colors.primaryDark
+                          : theme.colors.textMuted
                       }
                     />
                   </TouchableOpacity>
@@ -165,10 +168,10 @@ export default function ConnectGameScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: ClutchTheme.colors.background,
+    backgroundColor: theme.colors.background,
   },
   innerContainer: {
     flex: 1,
@@ -190,18 +193,18 @@ const styles = StyleSheet.create({
   backButtonText: {
     fontSize: 14,
     fontWeight: '800',
-    color: ClutchTheme.colors.primaryDark,
+    color: theme.colors.primaryDark,
   },
   navTitle: {
     fontSize: 14,
     fontWeight: '900',
-    color: ClutchTheme.colors.text,
+    color: theme.colors.text,
     letterSpacing: 1.2,
   },
   skipButtonText: {
     fontSize: 14,
     fontWeight: '800',
-    color: ClutchTheme.colors.textMuted,
+    color: theme.colors.textMuted,
     paddingVertical: 6,
     paddingHorizontal: 8,
   },
@@ -215,10 +218,10 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 4,
     borderRadius: 2,
-    backgroundColor: ClutchTheme.colors.cardBorderLight,
+    backgroundColor: theme.colors.cardBorderLight,
   },
   progressSegmentActive: {
-    backgroundColor: ClutchTheme.colors.primaryDark,
+    backgroundColor: theme.colors.button,
   },
   scrollContent: {
     paddingHorizontal: 20,
@@ -232,41 +235,41 @@ const styles = StyleSheet.create({
   },
   activeGamePill: {
     alignSelf: 'flex-start',
-    backgroundColor: ClutchTheme.colors.primaryLight,
+    backgroundColor: theme.colors.primaryLight,
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: ClutchTheme.radius.pill,
+    borderRadius: theme.radius.pill,
     borderWidth: 1,
-    borderColor: ClutchTheme.colors.cardBorderLight,
+    borderColor: theme.colors.cardBorderLight,
     marginBottom: 8,
   },
   activeGamePillText: {
     fontSize: 11,
     fontWeight: '800',
-    color: ClutchTheme.colors.primaryDark,
+    color: theme.colors.primaryDark,
   },
   stepSubtitle: {
     fontSize: 11,
     fontWeight: '800',
-    color: ClutchTheme.colors.primaryDark,
+    color: theme.colors.primaryDark,
     letterSpacing: 1,
     marginBottom: 4,
   },
   stepTitle: {
     fontSize: 24,
     fontWeight: '900',
-    color: ClutchTheme.colors.text,
+    color: theme.colors.text,
     letterSpacing: 0.5,
     marginBottom: 6,
   },
   stepDescription: {
     fontSize: 13,
-    color: ClutchTheme.colors.textSecondary,
+    color: theme.colors.textSecondary,
     lineHeight: 19,
   },
   boldEmail: {
     fontWeight: '800',
-    color: ClutchTheme.colors.text,
+    color: theme.colors.text,
   },
   gamesList: {
     gap: 14,
@@ -275,25 +278,25 @@ const styles = StyleSheet.create({
   gameCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: ClutchTheme.colors.white,
-    borderRadius: ClutchTheme.radius.xl,
+    backgroundColor: theme.colors.card,
+    borderRadius: theme.radius.xl,
     padding: 18,
     borderWidth: 1.5,
-    borderColor: ClutchTheme.colors.cardBorder,
+    borderColor: theme.colors.cardBorder,
     gap: 14,
-    ...ClutchTheme.shadows.retro,
+    ...theme.shadows.retro,
   },
   gameCardSelected: {
-    borderColor: ClutchTheme.colors.primaryDark,
-    backgroundColor: ClutchTheme.colors.primaryLight,
+    borderColor: theme.colors.primaryDark,
+    backgroundColor: theme.colors.primaryLight,
   },
   gameIconBox: {
     width: 52,
     height: 52,
     borderRadius: 26,
-    backgroundColor: ClutchTheme.colors.primaryLight,
+    backgroundColor: theme.colors.primaryLight,
     borderWidth: 1.5,
-    borderColor: ClutchTheme.colors.cardBorder,
+    borderColor: theme.colors.cardBorder,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -304,56 +307,56 @@ const styles = StyleSheet.create({
     marginBottom: 4,
     fontSize: 15,
     fontWeight: '800',
-    color: ClutchTheme.colors.text,
+    color: theme.colors.text,
   },
   gameCardSubtitle: {
     fontSize: 12,
-    color: ClutchTheme.colors.textMuted,
+    color: theme.colors.textMuted,
     lineHeight: 16,
   },
   formCard: {
-    backgroundColor: ClutchTheme.colors.white,
-    borderRadius: ClutchTheme.radius.xl,
+    backgroundColor: theme.colors.card,
+    borderRadius: theme.radius.xl,
     padding: 20,
     borderWidth: 1.5,
-    borderColor: ClutchTheme.colors.cardBorder,
+    borderColor: theme.colors.cardBorder,
     gap: 16,
-    ...ClutchTheme.shadows.retro,
+    ...theme.shadows.retro,
   },
   inputLabel: {
     fontSize: 13,
     fontWeight: '800',
-    color: ClutchTheme.colors.text,
+    color: theme.colors.text,
   },
   securityBox: {
     flexDirection: 'row',
-    backgroundColor: '#F0FDF4',
+    backgroundColor: theme.colors.successSurface,
     padding: 10,
-    borderRadius: ClutchTheme.radius.md,
+    borderRadius: theme.radius.md,
     gap: 8,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#BBF7D0',
+    borderColor: theme.colors.successBorder,
   },
   securityText: {
     flex: 1,
     fontSize: 11,
-    color: '#166534',
+    color: theme.colors.successText,
     lineHeight: 15,
     fontWeight: '600',
   },
   actionButton: {
-    backgroundColor: ClutchTheme.colors.primaryDark,
-    borderRadius: ClutchTheme.radius.pill,
+    backgroundColor: theme.colors.button,
+    borderRadius: theme.radius.pill,
     paddingVertical: 14,
     alignItems: 'center',
     marginTop: 6,
-    ...ClutchTheme.shadows.subtle,
+    ...theme.shadows.subtle,
   },
   actionButtonText: {
     fontSize: 15,
     fontWeight: '900',
-    color: ClutchTheme.colors.white,
+    color: theme.colors.onAccent,
     letterSpacing: 0.5,
   },
   otpWrapper: {
@@ -364,19 +367,19 @@ const styles = StyleSheet.create({
   otpInput: {
     width: '80%',
     height: 56,
-    backgroundColor: ClutchTheme.colors.backgroundAlt,
-    borderRadius: ClutchTheme.radius.md,
+    backgroundColor: theme.colors.backgroundAlt,
+    borderRadius: theme.radius.md,
     borderWidth: 1.5,
-    borderColor: ClutchTheme.colors.cardBorder,
+    borderColor: theme.colors.cardBorder,
     fontSize: 26,
     fontWeight: '900',
     textAlign: 'center',
     letterSpacing: 10,
-    color: ClutchTheme.colors.text,
+    color: theme.colors.text,
   },
   otpHint: {
     fontSize: 11,
-    color: ClutchTheme.colors.textMuted,
+    color: theme.colors.textMuted,
     fontStyle: 'italic',
   },
   resendButton: {
@@ -385,7 +388,7 @@ const styles = StyleSheet.create({
   resendText: {
     fontSize: 13,
     fontWeight: '700',
-    color: ClutchTheme.colors.secondary,
+    color: theme.colors.secondary,
   },
   syncingContainer: {
     paddingTop: 40,
@@ -393,20 +396,20 @@ const styles = StyleSheet.create({
   },
   syncCard: {
     width: '100%',
-    backgroundColor: ClutchTheme.colors.white,
-    borderRadius: ClutchTheme.radius.xl,
+    backgroundColor: theme.colors.card,
+    borderRadius: theme.radius.xl,
     padding: 28,
     borderWidth: 1.5,
-    borderColor: ClutchTheme.colors.cardBorder,
+    borderColor: theme.colors.cardBorder,
     alignItems: 'center',
     gap: 14,
-    ...ClutchTheme.shadows.retro,
+    ...theme.shadows.retro,
   },
   syncIconContainer: {
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: ClutchTheme.colors.primaryLight,
+    backgroundColor: theme.colors.primaryLight,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 6,
@@ -414,11 +417,11 @@ const styles = StyleSheet.create({
   syncTitle: {
     fontSize: 20,
     fontWeight: '900',
-    color: ClutchTheme.colors.text,
+    color: theme.colors.text,
   },
   syncStatusText: {
     fontSize: 13,
-    color: ClutchTheme.colors.textSecondary,
+    color: theme.colors.textSecondary,
     textAlign: 'center',
     fontWeight: '600',
     minHeight: 36,
@@ -426,19 +429,19 @@ const styles = StyleSheet.create({
   syncProgressBarTrack: {
     width: '100%',
     height: 8,
-    backgroundColor: ClutchTheme.colors.backgroundAlt,
+    backgroundColor: theme.colors.backgroundAlt,
     borderRadius: 4,
     overflow: 'hidden',
   },
   syncProgressBarFill: {
     height: '100%',
-    backgroundColor: ClutchTheme.colors.primaryDark,
+    backgroundColor: theme.colors.button,
     borderRadius: 4,
   },
   syncDetailsBox: {
     width: '100%',
-    backgroundColor: ClutchTheme.colors.backgroundAlt,
-    borderRadius: ClutchTheme.radius.md,
+    backgroundColor: theme.colors.backgroundAlt,
+    borderRadius: theme.radius.md,
     padding: 12,
     gap: 8,
     marginTop: 8,
@@ -449,12 +452,12 @@ const styles = StyleSheet.create({
   },
   syncDetailLabel: {
     fontSize: 12,
-    color: ClutchTheme.colors.textMuted,
+    color: theme.colors.textMuted,
     fontWeight: '600',
   },
   syncDetailValue: {
     fontSize: 12,
-    color: ClutchTheme.colors.text,
+    color: theme.colors.text,
     fontWeight: '800',
   },
 });

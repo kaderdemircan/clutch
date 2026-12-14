@@ -1,3 +1,5 @@
+import type { AppTheme } from '@/constants/theme';
+import { useClutchTheme, useThemeStyles } from '@/context/theme-context';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
@@ -11,14 +13,13 @@ import {
   View,
 } from 'react-native';
 
-import { linkingStyles } from '@/components/clutch/linking-styles';
+import { useLinkingStyles } from '@/components/clutch/linking-styles';
 import { ClutchHeader } from '@/components/clutch/header';
 import { allOptions, filter, FilterBar, gameFilterOptions } from '@/components/clutch/filter-bar';
 import { GAME_DETAILS } from '@/constants/game-details';
 import { useGameSelection } from '@/context/game-selection';
 import { useLiveTeams } from '@/hooks/use-live-teams';
 import { browseMlbbTeams } from '@/lib/mlbb-teams';
-import { ClutchTheme } from '@/constants/theme';
 
 interface TeamItem {
   id: string;
@@ -55,6 +56,9 @@ const GAME_TEAMS: Record<keyof typeof GAME_DETAILS, TeamItem[]> = {
 };
 
 export default function TeamsScreen() {
+  const { theme } = useClutchTheme();
+  const styles = useThemeStyles(createStyles);
+  const linkingStyles = useLinkingStyles();
   const { activeGame: preferredGame } = useGameSelection();
   const [selectedGame, setSelectedGame] = useState<keyof typeof GAME_DETAILS>();
   const activeGame = selectedGame ?? preferredGame;
@@ -145,19 +149,19 @@ export default function TeamsScreen() {
           <View key={team.id} style={styles.teamCard}>
             <View style={styles.cardHeader}>
               <View style={styles.teamAvatar}>
-                <Ionicons name="shield" size={24} color={ClutchTheme.colors.primaryDark} />
+                <Ionicons name="shield" size={24} color={theme.colors.primaryDark} />
               </View>
               <View style={styles.teamTitleBox}>
                 <Text style={styles.teamName}>{team.name}</Text>
                 <View style={styles.ratingRow}>
                   {Array.from({ length: team.rating }).map((_, i) => (
-                    <Ionicons key={i} name="star" size={14} color={ClutchTheme.colors.gold} />
+                    <Ionicons key={i} name="star" size={14} color={theme.colors.gold} />
                   ))}
                   <Text style={styles.tagText}>• {team.tag}</Text>
                 </View>
               </View>
               <View style={styles.membersBadge}>
-                <Ionicons name="people" size={12} color={ClutchTheme.colors.primaryDark} />
+                <Ionicons name="people" size={12} color={theme.colors.primaryDark} />
                 <Text style={styles.membersText}>{team.members}</Text>
               </View>
             </View>
@@ -194,7 +198,7 @@ export default function TeamsScreen() {
                 onPress={() => handleJoinTeam(team)}
                 activeOpacity={0.8}>
                 <Text style={styles.joinButtonText}>{real ? 'View Team' : 'Apply to Team'}</Text>
-                <Ionicons name="arrow-forward" size={15} color={ClutchTheme.colors.white} />
+                <Ionicons name="arrow-forward" size={15} color={theme.colors.onAccent} />
               </TouchableOpacity>
             </View>
           </View>
@@ -211,10 +215,10 @@ export default function TeamsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: ClutchTheme.colors.background,
+    backgroundColor: theme.colors.background,
   },
   scrollContent: {
     padding: 16,
@@ -229,21 +233,21 @@ const styles = StyleSheet.create({
   recommendedTitle: {
     fontSize: 16,
     fontWeight: '800',
-    color: ClutchTheme.colors.text,
+    color: theme.colors.text,
   },
   myTeamLink: {
     fontSize: 14,
     fontWeight: '800',
-    color: ClutchTheme.colors.primaryDark,
+    color: theme.colors.primaryDark,
   },
   teamCard: {
-    backgroundColor: ClutchTheme.colors.white,
-    borderRadius: ClutchTheme.radius.xl,
+    backgroundColor: theme.colors.card,
+    borderRadius: theme.radius.xl,
     padding: 18,
     borderWidth: 1.5,
-    borderColor: ClutchTheme.colors.cardBorder,
+    borderColor: theme.colors.cardBorder,
     marginBottom: 16,
-    ...ClutchTheme.shadows.retro,
+    ...theme.shadows.retro,
   },
   cardHeader: {
     flexDirection: 'row',
@@ -254,9 +258,9 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: ClutchTheme.colors.primaryLight,
+    backgroundColor: theme.colors.primaryLight,
     borderWidth: 1.5,
-    borderColor: ClutchTheme.colors.cardBorder,
+    borderColor: theme.colors.cardBorder,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
@@ -267,7 +271,7 @@ const styles = StyleSheet.create({
   teamName: {
     fontSize: 17,
     fontWeight: '800',
-    color: ClutchTheme.colors.text,
+    color: theme.colors.text,
     letterSpacing: 0.5,
   },
   ratingRow: {
@@ -278,40 +282,40 @@ const styles = StyleSheet.create({
   },
   tagText: {
     fontSize: 11,
-    color: ClutchTheme.colors.textMuted,
+    color: theme.colors.textMuted,
     fontWeight: '600',
     marginLeft: 4,
   },
   membersBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: ClutchTheme.colors.primaryLight,
+    backgroundColor: theme.colors.primaryLight,
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: ClutchTheme.radius.pill,
+    borderRadius: theme.radius.pill,
     gap: 4,
   },
   membersText: {
     fontSize: 12,
     fontWeight: '800',
-    color: ClutchTheme.colors.primaryDark,
+    color: theme.colors.primaryDark,
   },
   infoBox: {
-    backgroundColor: ClutchTheme.colors.backgroundAlt,
-    borderRadius: ClutchTheme.radius.md,
+    backgroundColor: theme.colors.backgroundAlt,
+    borderRadius: theme.radius.md,
     padding: 10,
     gap: 6,
     marginBottom: 10,
   },
   infoLabel: {
     fontSize: 13,
-    color: ClutchTheme.colors.textSecondary,
+    color: theme.colors.textSecondary,
     fontWeight: '600',
   },
   infoValue: {
     fontSize: 13,
     fontWeight: '800',
-    color: ClutchTheme.colors.text,
+    color: theme.colors.text,
   },
   roleSection: {
     gap: 4,
@@ -319,9 +323,9 @@ const styles = StyleSheet.create({
   roleBadge: {
     alignSelf: 'flex-start',
     maxWidth: '100%',
-    backgroundColor: ClutchTheme.colors.primaryLight,
+    backgroundColor: theme.colors.primaryLight,
     borderWidth: 1,
-    borderColor: ClutchTheme.colors.cardBorder,
+    borderColor: theme.colors.cardBorder,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 6,
@@ -330,11 +334,11 @@ const styles = StyleSheet.create({
     fontSize: 11,
     lineHeight: 16,
     fontWeight: '800',
-    color: ClutchTheme.colors.primaryDark,
+    color: theme.colors.primaryDark,
   },
   descriptionText: {
     fontSize: 13,
-    color: ClutchTheme.colors.textSecondary,
+    color: theme.colors.textSecondary,
     lineHeight: 18,
     marginBottom: 14,
   },
@@ -345,15 +349,15 @@ const styles = StyleSheet.create({
   joinButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: ClutchTheme.colors.primaryDark,
-    borderRadius: ClutchTheme.radius.pill,
+    backgroundColor: theme.colors.button,
+    borderRadius: theme.radius.pill,
     paddingVertical: 10,
     paddingHorizontal: 18,
     gap: 6,
-    ...ClutchTheme.shadows.subtle,
+    ...theme.shadows.subtle,
   },
   joinButtonText: {
-    color: ClutchTheme.colors.white,
+    color: theme.colors.onAccent,
     fontSize: 13,
     fontWeight: '800',
   },

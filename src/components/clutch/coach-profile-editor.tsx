@@ -1,10 +1,10 @@
+import { useClutchTheme } from '@/context/theme-context';
 import { useCallback, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { ActivityIndicator, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 import { gameFilterOptions } from '@/components/clutch/filter-bar';
-import { linkingStyles as styles } from '@/components/clutch/linking-styles';
-import { ClutchTheme } from '@/constants/theme';
+import { useLinkingStyles } from '@/components/clutch/linking-styles';
 import { loadOwnCoachProfiles, pauseCoachBookings, saveCoachProfile } from '@/lib/coaching';
 import type { CoachRow, SupportedGame } from '@/types/database';
 
@@ -14,6 +14,8 @@ export function CoachProfileEditor({ userId, activeGame, onOpenApprovals, onPubl
   onOpenApprovals?: () => void;
   onPublishedChange: (published: boolean) => void;
 }) {
+  const { theme } = useClutchTheme();
+  const styles = useLinkingStyles();
   const [open, setOpen] = useState(false);
   const [selectedGame, setSelectedGame] = useState<SupportedGame>();
   const [revision, setRevision] = useState(0);
@@ -57,7 +59,7 @@ export function CoachProfileEditor({ userId, activeGame, onOpenApprovals, onPubl
       {onOpenApprovals && <Action onPress={onOpenApprovals}>Coach approvals</Action>}
       {open && (
         <View style={styles.card}>
-          {loading && <ActivityIndicator accessibilityLabel="Loading coach profiles" color={ClutchTheme.colors.primaryDark} />}
+          {loading && <ActivityIndicator accessibilityLabel="Loading coach profiles" color={theme.colors.primaryDark} />}
           {!loading && result?.error && (
             <>
               <Text style={styles.error} accessibilityRole="alert">Could not load coach profiles. Check your connection.</Text>
@@ -89,6 +91,7 @@ export function CoachProfileEditor({ userId, activeGame, onOpenApprovals, onPubl
 function Action({ children, onPress, disabled, expanded }: {
   children: string; onPress: () => void; disabled?: boolean; expanded?: boolean;
 }) {
+  const styles = useLinkingStyles();
   return (
     <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled, expanded }}
       onPress={onPress} disabled={disabled} style={[styles.button, disabled && styles.disabled]}>
@@ -104,6 +107,7 @@ function CoachForm({ game, profile, onSaved }: {
   profile: CoachRow | undefined;
   onSaved: (profile: CoachRow) => void;
 }) {
+  const styles = useLinkingStyles();
   const [specialty, setSpecialty] = useState(profile?.specialty ?? '');
   const [experience, setExperience] = useState(profile?.experience_years?.toString() ?? '');
   const [bio, setBio] = useState(profile?.bio ?? '');

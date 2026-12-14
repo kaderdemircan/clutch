@@ -1,3 +1,5 @@
+import type { AppTheme } from '@/constants/theme';
+import { useClutchTheme, useThemeStyles } from '@/context/theme-context';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
@@ -15,7 +17,6 @@ import { filter, FilterBar } from '@/components/clutch/filter-bar';
 import { useTeamNotices } from '@/context/team-notices';
 import { useTeamMutation } from '@/components/clutch/team-ui';
 import { markNoticesRead, type Notice } from '@/lib/mlbb-teams';
-import { ClutchTheme } from '@/constants/theme';
 
 function category(item: Notice) {
   if (item.type === 'team_application') return 'team';
@@ -33,6 +34,8 @@ const CATEGORIES = [
 ];
 
 export default function NotificationsScreen() {
+  const { theme } = useClutchTheme();
+  const styles = useThemeStyles(createStyles);
   const [activeTab, setActiveTab] = useState('all');
   const query = useTeamNotices();
   const action = useTeamMutation(query.refresh);
@@ -95,7 +98,7 @@ export default function NotificationsScreen() {
                   name={category(item) === 'team' ? 'people' : 'notifications-outline'}
                   size={20}
                   color={
-                    !item.is_read ? ClutchTheme.colors.primaryDark : ClutchTheme.colors.textMuted
+                    !item.is_read ? theme.colors.primaryDark : theme.colors.textMuted
                   }
                 />
               </View>
@@ -117,10 +120,10 @@ export default function NotificationsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: ClutchTheme.colors.background,
+    backgroundColor: theme.colors.background,
   },
   scrollContent: {
     padding: 16,
@@ -135,12 +138,12 @@ const styles = StyleSheet.create({
   allNotifTitle: {
     fontSize: 15,
     fontWeight: '800',
-    color: ClutchTheme.colors.text,
+    color: theme.colors.text,
   },
   markReadText: {
     fontSize: 12,
     fontWeight: '700',
-    color: ClutchTheme.colors.primaryDark,
+    color: theme.colors.primaryDark,
   },
   notificationsContainer: {
     gap: 10,
@@ -148,46 +151,46 @@ const styles = StyleSheet.create({
   notifCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: ClutchTheme.colors.white,
-    borderRadius: ClutchTheme.radius.lg,
+    backgroundColor: theme.colors.card,
+    borderRadius: theme.radius.lg,
     padding: 14,
     borderWidth: 1.5,
-    borderColor: ClutchTheme.colors.cardBorder,
-    ...ClutchTheme.shadows.subtle,
+    borderColor: theme.colors.cardBorder,
+    ...theme.shadows.subtle,
   },
   notifCardUnread: {
-    backgroundColor: ClutchTheme.colors.primaryLight,
+    backgroundColor: theme.colors.primaryLight,
   },
   iconCircle: {
     width: 42,
     height: 42,
     borderRadius: 21,
-    backgroundColor: ClutchTheme.colors.backgroundAlt,
+    backgroundColor: theme.colors.backgroundAlt,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
   },
   iconCircleUnread: {
-    backgroundColor: ClutchTheme.colors.white,
+    backgroundColor: theme.colors.card,
     borderWidth: 1.5,
-    borderColor: ClutchTheme.colors.cardBorder,
+    borderColor: theme.colors.cardBorder,
   },
   notifContent: {
     flex: 1,
   },
   notifText: {
     fontSize: 13,
-    color: ClutchTheme.colors.textSecondary,
+    color: theme.colors.textSecondary,
     lineHeight: 18,
     fontWeight: '500',
   },
   notifTextUnread: {
     fontWeight: '700',
-    color: ClutchTheme.colors.text,
+    color: theme.colors.text,
   },
   timeText: {
     fontSize: 11,
-    color: ClutchTheme.colors.textMuted,
+    color: theme.colors.textMuted,
     marginTop: 4,
     fontWeight: '600',
   },
@@ -195,7 +198,7 @@ const styles = StyleSheet.create({
     width: 9,
     height: 9,
     borderRadius: 4.5,
-    backgroundColor: ClutchTheme.colors.primaryDark,
+    backgroundColor: theme.colors.button,
     marginLeft: 8,
   },
 });

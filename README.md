@@ -73,7 +73,8 @@ In competitive online gaming—especially team-centric titles like **Mobile Lege
 - **Interactive Notifications:** Categorized alerts for team invitations, coaching approvals, scrim requests, and tournament check-ins.
 - **Player Profile & Info:** Deep-dive statistical breakdown, champion pool, match history, and profile management.
 - **Settings:** Notifications toggle, Dark Mode switch, privacy permissions, platform guidelines, and logout.
-- **Authentication:** Mock-ready login and registration flow supporting Google Sign-In, Discord Sign-In, and credentials.
+- **Authentication:** Supabase email and password login, registration, email confirmation, and password recovery. Google and Discord are marked Coming Soon. See the [authentication setup](supabase/README.md#authentication-setup).
+- **Appearance:** Light, Dark, and System in Profile → Settings. CLUTCH remembers your choice on this device.
 
 ---
 
@@ -139,7 +140,7 @@ For real-time squad invitations, coach bookings, relational team rosters, and au
 
 ### 🌟 Why Supabase?
 1. **Relational Data Integrity (PostgreSQL):** Players, teams, rosters, applications, and tournaments have strict relational dependencies that benefit from foreign keys and cascade rules.
-2. **Built-in Authentication:** Out-of-the-box support for **Google** and **Discord** OAuth providers matching the login UI.
+2. **Built-in Authentication:** Supabase manages email and password accounts and sessions. Google and Discord require provider credentials and configuration.
 3. **Realtime WebSockets:** Instant push updates for team invitations, scrim notifications, and coaching requests without manual polling.
 4. **Row Level Security (RLS):** Granular database-level access policies ensuring users can only edit their own profile and managed teams.
 
