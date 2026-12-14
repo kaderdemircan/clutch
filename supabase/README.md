@@ -30,14 +30,13 @@ This directory contains database migrations, schemas, and configurations for the
 3. Select a region close to your target users (e.g., Frankfurt / Central EU).
 
 ### 2. Apply Database Migrations
-You have two options:
+Apply the numbered migrations in order for the current application. The consolidated schema is a legacy baseline.
 
-#### Option A: Supabase Dashboard (Fastest - 1 Click)
+#### Option A: Supabase Dashboard
 1. Open your project on the Supabase Dashboard.
 2. In the left navigation, click **SQL Editor**.
 3. Click **New Query**.
-4. Open [supabase/schema.sql](./schema.sql), copy the entire file content, paste it into the editor, and click **Run**.
-5. All 11 tables, enum types, indexes, update triggers, and Row Level Security (RLS) policies will be applied.
+4. On an existing project, identify the migrations already applied. Run only the missing files from [migrations](./migrations/) in numerical order. On a fresh project, start with migration 001.
 
 #### Option B: Supabase CLI
 ```bash
@@ -68,11 +67,17 @@ EXPO_PUBLIC_SUPABASE_ANON_KEY=your-actual-anon-key
 ## 🔒 Row Level Security (RLS) Summary
 
 Every table has RLS enabled with strict policies:
-- **Public Reads:** `profiles`, `teams`, `team_members`, `coaches`, `tournaments`, and `tournament_registrations` are publicly viewable by authenticated/guest users.
+- **Tournament reads:** Signed-in users can browse MLBB tournaments and participating team names through the tournament RPCs. Direct table reads are restricted. The RPCs omit organizer and registrant account IDs.
 - **Private Data:** `game_accounts`, `game_matches`, `coach_bookings`, `team_applications`, and `notifications` can only be viewed by the owning user or authorized participants.
 - **Mutation Guards:** Only owners/creators can update or delete their respective resources.
 
 ---
+
+## MLBB tournaments
+
+Apply [migration 017](./migrations/017_mlbb_tournaments.sql) to the app’s Supabase project before releasing the tournament screens. It preserves existing records and restricts tournament reads and writes to authenticated RPCs.
+
+New tournaments accept free team registrations. Owners and captains can register while registration is open and withdraw before the event starts. Withdrawing frees a spot. Organizers can edit upcoming events, cancel active tournaments, or delete their own tournament and its registrations. Capacity is checked under the same tournament lock used for edits and withdrawals.
 
 ## 📱 Mobile App Supabase Client
 

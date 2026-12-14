@@ -160,6 +160,16 @@ export interface TournamentRow {
   updated_at: string;
 }
 
+export type MlbbTournament = Pick<TournamentRow,
+  'id' | 'name' | 'description' | 'prize_pool' | 'max_teams' | 'registration_deadline' |
+  'start_date' | 'end_date' | 'status' | 'rules_url'> & {
+  organizer: string;
+  is_organizer: boolean;
+  registered_count: number;
+};
+
+export type TournamentTeam = { id: string; name: string; is_registered: boolean; can_manage: boolean };
+
 export interface TournamentRegistrationRow {
   id: string;
   tournament_id: string;
@@ -424,6 +434,16 @@ export interface Database {
     };
     Views: Record<string, never>;
     Functions: {
+      list_mlbb_tournaments: { Args: { p_id?: string }; Returns: MlbbTournament[] };
+      mlbb_tournament_teams: { Args: { p_id: string }; Returns: TournamentTeam[] };
+      manage_mlbb_tournament: {
+        Args: { p_action: 'create' | 'edit' | 'cancel' | 'delete'; p_id?: string; p_form?: Record<string, unknown> };
+        Returns: string;
+      };
+      set_mlbb_tournament_registration: {
+        Args: { p_id: string; p_team_id: string; p_register: boolean };
+        Returns: undefined;
+      };
       is_coach_admin: { Args: Record<string, never>; Returns: boolean };
       revoke_coach_approval: {
         Args: { p_id: string; p_published_at: string };

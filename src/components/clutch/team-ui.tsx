@@ -34,9 +34,9 @@ export function RoleChoices({ options, selected, onChange }: {
   );
 }
 
-export function TeamPage({ title, back, search, setSearch, loading = false, error, refresh, children }: {
+export function TeamPage({ title, back, search, setSearch, searchPlaceholder = 'Search teams or roles', loading = false, error, refresh, children }: {
   title: string; back?: boolean; search?: string; setSearch?: (value: string) => void;
-  loading?: boolean; error?: string; refresh?: () => Promise<void>; children: React.ReactNode;
+  searchPlaceholder?: string; loading?: boolean; error?: string; refresh?: () => Promise<void>; children: React.ReactNode;
 }) {
   const { theme } = useClutchTheme();
   const styles = useLinkingStyles();
@@ -44,7 +44,7 @@ export function TeamPage({ title, back, search, setSearch, loading = false, erro
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
       <ClutchHeader title={title} showBack={back} showSearch={!!setSearch}
-        searchPlaceholder="Search teams or roles" searchValue={search} onSearchChange={setSearch} />
+        searchPlaceholder={searchPlaceholder} searchValue={search} onSearchChange={setSearch} />
       <ScrollView keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
         contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: Math.max(40, insets.bottom + 16) }}
