@@ -46,6 +46,12 @@ export async function setTournamentRegistration(id: string, teamId: string, regi
   }));
 }
 
+export async function reviewTournamentRegistration(id: string, teamId: string, approve: boolean) {
+  unwrap(await getSupabase().rpc('review_mlbb_tournament_registration', {
+    p_id: id, p_team_id: teamId, p_approve: approve,
+  }));
+}
+
 export function tournamentStatus(tournament: MlbbTournament, now = Date.now()) {
   if (tournament.status === 'cancelled') return 'Cancelled';
   if (tournament.status === 'completed' || (tournament.end_date && Date.parse(tournament.end_date) <= now)) return 'Completed';

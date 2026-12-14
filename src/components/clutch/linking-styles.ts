@@ -50,6 +50,12 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
     borderRadius: theme.radius.pill,
   },
   buttonText: { color: theme.colors.onAccent, fontWeight: '900', fontSize: 14 },
+  buttonOutline: {
+    backgroundColor: theme.colors.card,
+    borderWidth: 1.5,
+    borderColor: theme.colors.cardBorder,
+  },
+  buttonOutlineText: { color: theme.colors.primaryDark },
   secondary: { color: theme.colors.primaryDark, textAlign: 'center', fontWeight: '800' },
   disabled: { opacity: 0.55 },
   error: { color: theme.colors.danger, fontSize: 13, fontWeight: '700' },

@@ -75,9 +75,9 @@ Every table has RLS enabled with strict policies:
 
 ## MLBB tournaments
 
-Apply [migration 017](./migrations/017_mlbb_tournaments.sql) to the app’s Supabase project before releasing the tournament screens. It preserves existing records and restricts tournament reads and writes to authenticated RPCs.
+Apply [migration 017](./migrations/017_mlbb_tournaments.sql) (and after [019](./migrations/019_message_events.sql), apply [020](./migrations/020_tournament_registration_statuses.sql) and [021](./migrations/021_mlbb_tournament_registration_approvals.sql) separately in order) to the app’s Supabase project before releasing the tournament screens. It preserves existing records and restricts tournament reads and writes to authenticated RPCs.
 
-New tournaments accept free team registrations. Owners and captains can register while registration is open and withdraw before the event starts. Withdrawing frees a spot. Organizers can edit upcoming events, cancel active tournaments, or delete their own tournament and its registrations. Capacity is checked under the same tournament lock used for edits and withdrawals.
+New tournaments accept free team join requests. Owners and captains can send a join request while registration is open and cancel a pending request or withdraw an approved registration before the event starts. Tournament organizers receive join request notifications and can approve or reject pending requests under the same tournament lock used for edits, capacity checks, and withdrawals. Withdrawing frees a spot. Organizers can edit upcoming events, cancel active tournaments, or delete their own tournament and its registrations.
 
 ## 📱 Mobile App Supabase Client
 
@@ -213,7 +213,7 @@ CLUTCH keeps the existing in-app inbox. Migration **018** adds private device re
 
 ### Supabase and scheduled delivery
 
-1. Apply migrations through [019](./migrations/019_message_events.sql) in order to the intended Supabase project. In an existing project, apply only missing migrations.
+1. Apply migrations through [021](./migrations/021_mlbb_tournament_registration_approvals.sql) in order to the intended Supabase project. When using the SQL Editor, run [020](./migrations/020_tournament_registration_statuses.sql) separately before [021](./migrations/021_mlbb_tournament_registration_approvals.sql) so the new enum values commit first. In an existing project, apply only missing migrations.
 2. Generate a random worker secret, for example with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`. In **Supabase → Edge Functions → Secrets**, set `PUSH_WORKER_SECRET` to that value. Keep the built-in `SUPABASE_SERVICE_ROLE_KEY` in Edge Functions. If **Enhanced Push Security** is enabled in the Expo project, create an Expo access token and set it as `EXPO_ACCESS_TOKEN` in the same secret store.
 3. Deploy the worker with `npx supabase functions deploy push-delivery --project-ref YOUR_PROJECT_REF`. Leave JWT verification enabled. The function requires the project’s legacy anon JWT at the gateway and a dedicated worker secret in the `x-clutch-worker-secret` header.
 4. Enable `pg_cron` and `pg_net` in Supabase. In **Vault**, create secrets named `clutch_push_worker_secret` (the same secret from step 2) and `clutch_push_project_url` (the project base URL, with no trailing slash), as well as `clutch_push_gateway_jwt` (the project’s legacy anon JWT). Run the SQL below once to schedule delivery every minute.

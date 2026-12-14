@@ -95,7 +95,7 @@ export default function NotificationsScreen() {
                   !item.is_read && styles.iconCircleUnread,
                 ]}>
                 <Ionicons
-                  name={category(item) === 'team' ? 'people' : 'notifications-outline'}
+                  name={category(item) === 'team' ? 'people' : category(item) === 'tournament' ? 'trophy-outline' : 'notifications-outline'}
                   size={20}
                   color={
                     !item.is_read ? theme.colors.primaryDark : theme.colors.textMuted

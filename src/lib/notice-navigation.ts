@@ -18,7 +18,10 @@ export function openNoticeDestination(notice: Notice) {
   } else if (notice.type === 'coach_booking' && isNoticeId(data.coachApplicationId)) {
     router.push('/coach-approvals');
   } else if (notice.type === 'tournament_update' && isNoticeId(data.tournamentId)) {
-    router.push({ pathname: '/tournament-details', params: { id: data.tournamentId } });
+    router.push({
+      pathname: '/tournament-details',
+      params: { id: data.tournamentId, teamId: isNoticeId(data.teamId) ? data.teamId : undefined },
+    });
   } else if (isNoticeId(data.teamId)) {
     router.push({
       pathname: '/team-details',

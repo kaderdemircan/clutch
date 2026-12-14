@@ -6,14 +6,16 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ClutchHeader } from '@/components/clutch/header';
 import { useLinkingStyles } from '@/components/clutch/linking-styles';
 
-export function TeamButton({ children, onPress, disabled }: {
-  children: string; onPress: () => void; disabled?: boolean;
+export function TeamButton({ children, onPress, disabled, variant = 'primary' }: {
+  children: string; onPress: () => void; disabled?: boolean; variant?: 'primary' | 'outline';
 }) {
   const styles = useLinkingStyles();
+  const outline = variant === 'outline';
   return (
-    <TouchableOpacity accessibilityRole="button" style={[styles.button, disabled && styles.disabled]}
+    <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled }}
+      style={[styles.button, outline && styles.buttonOutline, disabled && styles.disabled]}
       onPress={onPress} disabled={disabled}>
-      <Text style={styles.buttonText}>{children}</Text>
+      <Text style={[styles.buttonText, outline && styles.buttonOutlineText]}>{children}</Text>
     </TouchableOpacity>
   );
 }

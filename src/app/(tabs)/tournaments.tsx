@@ -34,7 +34,14 @@ export default function TournamentsScreen() {
           <TeamButton onPress={() => router.push({ pathname: '/tournament-details', params: { id: tournament.id } })}>
             {tournamentStatus(tournament) === 'Registration open' ? 'Details & Registration' : 'View Tournament'}
           </TeamButton>
-          {tournament.is_organizer && <Text style={styles.description}>Your tournament</Text>}
+          {tournament.is_organizer && (
+            <Text style={styles.description}>
+              Your tournament
+              {tournament.pending_count > 0
+                ? ` · ${tournament.pending_count} pending join ${tournament.pending_count === 1 ? 'request' : 'requests'}`
+                : ''}
+            </Text>
+          )}
         </View>
       ))}
 

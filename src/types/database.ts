@@ -11,7 +11,7 @@ export type TeamRole = 'owner' | 'captain' | 'member' | 'substitute';
 export type ApplicationStatus = 'pending' | 'accepted' | 'rejected' | 'cancelled';
 export type BookingStatus = 'pending' | 'confirmed' | 'completed' | 'cancelled' | 'rejected';
 export type TournamentStatus = 'upcoming' | 'registration_open' | 'in_progress' | 'completed' | 'cancelled';
-export type RegistrationStatus = 'registered' | 'checked_in' | 'eliminated' | 'withdrawn';
+export type RegistrationStatus = 'pending' | 'registered' | 'checked_in' | 'eliminated' | 'rejected' | 'withdrawn';
 export type NotificationType =
   | 'team_invite'
   | 'team_application'
@@ -168,9 +168,18 @@ export type MlbbTournament = Pick<TournamentRow,
   organizer: string;
   is_organizer: boolean;
   registered_count: number;
+  pending_count: number;
 };
 
-export type TournamentTeam = { id: string; name: string; is_registered: boolean; can_manage: boolean };
+export type TournamentTeam = {
+  id: string;
+  name: string;
+  is_registered: boolean;
+  can_manage: boolean;
+  registration_status: RegistrationStatus | null;
+  member_count: number;
+  requested_at: string | null;
+};
 
 export interface TournamentRegistrationRow {
   id: string;
@@ -444,6 +453,10 @@ export interface Database {
       };
       set_mlbb_tournament_registration: {
         Args: { p_id: string; p_team_id: string; p_register: boolean };
+        Returns: undefined;
+      };
+      review_mlbb_tournament_registration: {
+        Args: { p_id: string; p_team_id: string; p_approve: boolean };
         Returns: undefined;
       };
       is_coach_admin: { Args: Record<string, never>; Returns: boolean };
